@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
 import { differenceInCalendarDays, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarClock, Copy, Wallet } from "lucide-react";
+import { CalendarClock, Copy, Sparkles, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import { Header } from "@/components/Header";
@@ -11,7 +11,7 @@ import { DateField } from "@/components/DateField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { formatBRL, MONTHLY_DAYS } from "@/lib/calc";
+import { formatBRL, ISENCAO_DIAS, MONTHLY_DAYS } from "@/lib/calc";
 
 export const Route = createFileRoute("/vencimento")({
   head: () => ({
@@ -42,7 +42,8 @@ function VencimentoPage() {
     vencAtual && novoVenc
       ? Math.max(0, differenceInCalendarDays(novoVenc, vencAtual))
       : 0;
-  const total = diasAdicionais * diaria;
+  const isencaoAplicada = diasAdicionais > 0 && diasAdicionais < ISENCAO_DIAS;
+  const total = isencaoAplicada ? 0 : diasAdicionais * diaria;
   const podeCalcular = mensalidade > 0 && vencAtual && novoVenc && diasAdicionais > 0;
 
   const copiar = async () => {
@@ -56,7 +57,9 @@ function VencimentoPage() {
       `📅 Dias adicionais: ${diasAdicionais}`,
       `🧮 Diária: ${formatBRL(diaria)} (mensalidade ÷ 30)`,
       "",
-      `💰 Valor a Cobrar: ${formatBRL(total)}`,
+      isencaoAplicada
+        ? `🎁 Valor a Cobrar: ISENTO (menos de ${ISENCAO_DIAS} dias)`
+        : `💰 Valor a Cobrar: ${formatBRL(total)}`,
     ];
     await navigator.clipboard.writeText(linhas.join("\n"));
     toast.success("Resumo copiado!", {
