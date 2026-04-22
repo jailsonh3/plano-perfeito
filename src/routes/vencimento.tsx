@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
 import { differenceInCalendarDays, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarClock, Copy, Wallet } from "lucide-react";
+import { CalendarClock, Copy, Sparkles, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import { Header } from "@/components/Header";
@@ -11,7 +11,7 @@ import { DateField } from "@/components/DateField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { formatBRL, MONTHLY_DAYS } from "@/lib/calc";
+import { formatBRL, ISENCAO_DIAS, MONTHLY_DAYS } from "@/lib/calc";
 
 export const Route = createFileRoute("/vencimento")({
   head: () => ({
@@ -42,7 +42,8 @@ function VencimentoPage() {
     vencAtual && novoVenc
       ? Math.max(0, differenceInCalendarDays(novoVenc, vencAtual))
       : 0;
-  const total = diasAdicionais * diaria;
+  const isencaoAplicada = diasAdicionais > 0 && diasAdicionais < ISENCAO_DIAS;
+  const total = isencaoAplicada ? 0 : diasAdicionais * diaria;
   const podeCalcular = mensalidade > 0 && vencAtual && novoVenc && diasAdicionais > 0;
 
   const copiar = async () => {
@@ -56,7 +57,9 @@ function VencimentoPage() {
       `📅 Dias adicionais: ${diasAdicionais}`,
       `🧮 Diária: ${formatBRL(diaria)} (mensalidade ÷ 30)`,
       "",
-      `💰 Valor a Cobrar: ${formatBRL(total)}`,
+      isencaoAplicada
+        ? `🎁 Valor a Cobrar: ISENTO (menos de ${ISENCAO_DIAS} dias)`
+        : `💰 Valor a Cobrar: ${formatBRL(total)}`,
     ];
     await navigator.clipboard.writeText(linhas.join("\n"));
     toast.success("Resumo copiado!", {
@@ -166,6 +169,16 @@ function VencimentoPage() {
               <Copy className="h-4 w-4" />
               Copiar resumo
             </Button>
+
+            {isencaoAplicada && (
+              <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>
+                  Isenção aplicada: menos de {ISENCAO_DIAS} dias adicionais — sem cobrança
+                  proporcional.
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </main>
