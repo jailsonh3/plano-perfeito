@@ -9,10 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as VencimentoRouteImport } from './routes/vencimento'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as MultaRouteImport } from './routes/multa'
 import { Route as IndexRouteImport } from './routes/index'
 
+const VencimentoRoute = VencimentoRouteImport.update({
+  id: '/vencimento',
+  path: '/vencimento',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SobreRoute = SobreRouteImport.update({
   id: '/sobre',
   path: '/sobre',
@@ -33,34 +39,45 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/multa': typeof MultaRoute
   '/sobre': typeof SobreRoute
+  '/vencimento': typeof VencimentoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/multa': typeof MultaRoute
   '/sobre': typeof SobreRoute
+  '/vencimento': typeof VencimentoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/multa': typeof MultaRoute
   '/sobre': typeof SobreRoute
+  '/vencimento': typeof VencimentoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/multa' | '/sobre'
+  fullPaths: '/' | '/multa' | '/sobre' | '/vencimento'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/multa' | '/sobre'
-  id: '__root__' | '/' | '/multa' | '/sobre'
+  to: '/' | '/multa' | '/sobre' | '/vencimento'
+  id: '__root__' | '/' | '/multa' | '/sobre' | '/vencimento'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MultaRoute: typeof MultaRoute
   SobreRoute: typeof SobreRoute
+  VencimentoRoute: typeof VencimentoRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/vencimento': {
+      id: '/vencimento'
+      path: '/vencimento'
+      fullPath: '/vencimento'
+      preLoaderRoute: typeof VencimentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sobre': {
       id: '/sobre'
       path: '/sobre'
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MultaRoute: MultaRoute,
   SobreRoute: SobreRoute,
+  VencimentoRoute: VencimentoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
