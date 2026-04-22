@@ -169,6 +169,16 @@ function VencimentoPage() {
               <Copy className="h-4 w-4" />
               Copiar resumo
             </Button>
+
+            {isencaoAplicada && (
+              <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>
+                  Isenção aplicada: menos de {ISENCAO_DIAS} dias adicionais — sem cobrança
+                  proporcional.
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </main>
