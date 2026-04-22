@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Calculator, ScrollText, Info } from "lucide-react";
+import { Calculator, ScrollText, Info, CalendarClock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { to: "/", label: "Proporcional", icon: Calculator },
+  { to: "/vencimento", label: "Vencimento", icon: CalendarClock },
   { to: "/multa", label: "Multa", icon: ScrollText },
   { to: "/sobre", label: "Fórmulas", icon: Info },
 ] as const;
