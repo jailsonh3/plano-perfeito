@@ -4,17 +4,14 @@ services:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
-    expose:
-      - "80"
     environment:
       - TZ=America/Sao_Paulo
+      - PORT=80
+    expose:
+      - "80"
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
       interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-    labels:
-      # Coolify gerencia o roteamento via Traefik automaticamente.
-      # Basta definir o domínio na UI do Coolify — não precisa de labels manuais.
-      - "coolify.managed=true"
+      timeout: 10s
+      retries: 5
+      start_period: 30s
