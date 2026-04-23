@@ -3,13 +3,18 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: telecom-calc
     restart: unless-stopped
-    ports:
-      - "3001:80"
+    expose:
+      - "80"
+    environment:
+      - TZ=America/Sao_Paulo
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost/"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels:
+      # Coolify gerencia o roteamento via Traefik automaticamente.
+      # Basta definir o domínio na UI do Coolify — não precisa de labels manuais.
+      - "coolify.managed=true"
