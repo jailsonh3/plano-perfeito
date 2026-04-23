@@ -3,7 +3,7 @@
 # ============================================
 # Stage 1 — Build (Vite + TanStack Start → Cloudflare Worker bundle)
 # ============================================
-FROM node:20-alpine AS builder
+FROM node:20-bookworm-slim AS builder
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ RUN npm run build
 # ============================================
 # Stage 2 — Runtime (Wrangler serve o Worker SSR)
 # ============================================
-FROM node:20-alpine AS runner
+FROM node:20-bookworm-slim AS runner
 
 LABEL org.opencontainers.image.title="telecom-calc" \
       org.opencontainers.image.description="Calculadora de proporcionais Telecom" \
@@ -28,6 +28,10 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=80 \
     TZ=America/Sao_Paulo
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
 # Wrangler é o runtime oficial para Workers (suporta nodejs_compat)
 RUN npm install -g wrangler@4 --no-audit --no-fund
