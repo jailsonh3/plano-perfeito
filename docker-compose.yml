@@ -6,7 +6,7 @@ services:
     container_name: telecom-calc
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "3001:80"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost/"]
       interval: 30s
