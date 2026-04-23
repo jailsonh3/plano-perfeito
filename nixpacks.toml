@@ -1,0 +1,21 @@
+# Nixpacks configuration for Coolify deployment
+# TanStack Start app with Cloudflare Worker SSR runtime (Wrangler)
+
+providers = ["node"]
+
+[phases.setup]
+nixPkgs = ["nodejs_20", "npm-9_x"]
+
+[phases.install]
+cmds = ["npm ci --no-audit --no-fund || npm install --no-audit --no-fund"]
+
+[phases.build]
+cmds = ["npm run build"]
+
+[start]
+# Wrangler instalado localmente via devDependencies/npx — workerd resolvido corretamente
+cmd = "npx wrangler@4 dev --config dist/server/wrangler.json --ip 0.0.0.0 --port ${PORT:-3000} --no-show-interactive-dev-session"
+
+[variables]
+NODE_ENV = "production"
+TZ = "America/Sao_Paulo"
