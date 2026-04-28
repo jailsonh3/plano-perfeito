@@ -36,6 +36,10 @@ export interface ProporcionalInput {
   proximoVencimento: Date;
   alterarVencimento?: boolean;
   novoVencimento?: Date | null;
+  /** Há boleto já gerado/em aberto que deve ser pago integralmente. */
+  boletoEmAberto?: boolean;
+  /** Percentual de desconto ativo (0-100) aplicado sobre proporcional e boleto. */
+  descontoPct?: number;
 }
 
 export interface ProporcionalResultado {
@@ -48,12 +52,26 @@ export interface ProporcionalResultado {
   valorNovo: number;
   diasAdicionais: number;
   valorAdicional: number;
+  /** Valor do boleto cheio (quando em aberto). */
+  valorBoleto: number;
+  /** Valor do desconto aplicado (R$) sobre (proporcional + adicional + boleto). */
+  descontoValor: number;
+  /** Subtotal antes do desconto. */
+  subtotal: number;
   total: number;
   label: "Valor a Cobrar" | "Valor de Complemento";
 }
 
 export function calcularProporcional(input: ProporcionalInput): ProporcionalResultado {
-  const { tipo, valorAtual, valorNovo, dataMudanca, proximoVencimento } = input;
+  const {
+    tipo,
+    valorAtual,
+    valorNovo,
+    dataMudanca,
+    proximoVencimento,
+    boletoEmAberto = false,
+    descontoPct = 0,
+  } = input;
   const diariaAntiga = valorAtual / MONTHLY_DAYS;
   const diariaNova = valorNovo / MONTHLY_DAYS;
 
@@ -69,7 +87,8 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
   const valorNovoCobrar = isencao ? 0 : diasNovo * diariaNova;
   const valorAntigoCobrar = diasAntigo * diariaAntiga;
 
-  // Dias adicionais quando muda também o vencimento
+  // Dias adicionais quando muda também o vencimento.
+  // Regra: conta do vencimento atual até 1 dia ANTES do novo vencimento.
   let diasAdicionais = 0;
   let valorAdicional = 0;
   if (input.alterarVencimento && input.novoVencimento) {
@@ -77,29 +96,36 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
       0,
       differenceInCalendarDays(input.novoVencimento, proximoVencimento),
     );
-    valorAdicional = diasAdicionais * diariaNova;
+    const isencaoAdicional = diasAdicionais > 0 && diasAdicionais < ISENCAO_DIAS;
+    valorAdicional = isencaoAdicional ? 0 : diasAdicionais * diariaNova;
   }
 
+  // Boleto em aberto: valor integral (mensalidade atual). Não alterável.
+  const valorBoleto = boletoEmAberto ? valorAtual : 0;
+
+  let baseProporcional: number;
+  let label: ProporcionalResultado["label"];
   if (tipo === "postpago") {
-    const total = valorAntigoCobrar + valorNovoCobrar + valorAdicional;
-    return {
-      diariaAntiga,
-      diariaNova,
-      diasNovoPlano: diasNovo,
-      diasAntigoPlano: diasAntigo,
-      isencaoAplicada: isencao,
-      valorAntigo: valorAntigoCobrar,
-      valorNovo: valorNovoCobrar,
-      diasAdicionais,
-      valorAdicional,
-      total,
-      label: "Valor a Cobrar",
-    };
+    baseProporcional = valorAntigoCobrar + valorNovoCobrar + valorAdicional;
+    label = "Valor a Cobrar";
+  } else {
+    // Pré-pago: complemento = diferença até o vencimento (já pagou os dias antigos)
+    const complementoBase = isencao ? 0 : diasNovo * (diariaNova - diariaAntiga);
+    baseProporcional = Math.max(0, complementoBase) + valorAdicional;
+    label = "Valor de Complemento";
   }
 
-  // Pré-pago: complemento = diferença até o vencimento (já pagou os dias antigos)
-  const complementoBase = isencao ? 0 : diasNovo * (diariaNova - diariaAntiga);
-  const total = Math.max(0, complementoBase) + valorAdicional;
+  const pct = Math.max(0, Math.min(100, descontoPct)) / 100;
+  // Desconto aplica sobre proporcional + boleto em aberto
+  const subtotal = baseProporcional + valorBoleto;
+  const descontoValor = subtotal * pct;
+  const total = Math.max(0, subtotal - descontoValor);
+
+  const valorNovoFinal =
+    tipo === "postpago"
+      ? valorNovoCobrar
+      : Math.max(0, isencao ? 0 : diasNovo * (diariaNova - diariaAntiga));
+
   return {
     diariaAntiga,
     diariaNova,
@@ -107,11 +133,14 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
     diasAntigoPlano: diasAntigo,
     isencaoAplicada: isencao,
     valorAntigo: valorAntigoCobrar,
-    valorNovo: Math.max(0, complementoBase),
+    valorNovo: valorNovoFinal,
     diasAdicionais,
     valorAdicional,
+    valorBoleto,
+    descontoValor,
+    subtotal,
     total,
-    label: "Valor de Complemento",
+    label,
   };
 }
 
