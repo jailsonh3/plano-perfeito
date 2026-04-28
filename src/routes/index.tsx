@@ -2,7 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Copy, Sparkles, Wallet, Info as InfoIcon, AlertTriangle } from "lucide-react";
+import {
+  Copy,
+  Sparkles,
+  Wallet,
+  Info as InfoIcon,
+  AlertTriangle,
+  FileText,
+  Percent,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Header } from "@/components/Header";
@@ -11,6 +19,7 @@ import { DateField } from "@/components/DateField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
@@ -46,6 +55,9 @@ function ProporcionalPage() {
   const [proxVenc, setProxVenc] = React.useState<Date | undefined>();
   const [alterarVenc, setAlterarVenc] = React.useState(false);
   const [novoVenc, setNovoVenc] = React.useState<Date | undefined>();
+  const [boletoAberto, setBoletoAberto] = React.useState(false);
+  const [temDesconto, setTemDesconto] = React.useState(false);
+  const [descontoPct, setDescontoPct] = React.useState<number>(0);
 
   const podeCalcular =
     valorAtual > 0 && valorNovo > 0 && dataMudanca && proxVenc &&
@@ -61,8 +73,22 @@ function ProporcionalPage() {
       proximoVencimento: proxVenc!,
       alterarVencimento: alterarVenc,
       novoVencimento: alterarVenc ? novoVenc ?? null : null,
+      boletoEmAberto: boletoAberto,
+      descontoPct: temDesconto ? descontoPct : 0,
     });
-  }, [tipo, valorAtual, valorNovo, dataMudanca, proxVenc, alterarVenc, novoVenc, podeCalcular]);
+  }, [
+    tipo,
+    valorAtual,
+    valorNovo,
+    dataMudanca,
+    proxVenc,
+    alterarVenc,
+    novoVenc,
+    boletoAberto,
+    temDesconto,
+    descontoPct,
+    podeCalcular,
+  ]);
 
   const copiar = async () => {
     if (!resultado || !dataMudanca || !proxVenc) return;
@@ -75,6 +101,9 @@ function ProporcionalPage() {
       `Próximo vencimento: ${format(proxVenc, "dd/MM/yyyy", { locale: ptBR })}`,
       "",
     ];
+    if (boletoAberto) {
+      linhas.push(`🧾 Boleto em aberto (pagar integral): ${formatBRL(resultado.valorBoleto)}`);
+    }
     if (tipo === "postpago") {
       linhas.push(
         `✅ Plano antigo (${resultado.diasAntigoPlano} dias): ${formatBRL(resultado.valorAntigo)}`,
@@ -95,6 +124,9 @@ function ProporcionalPage() {
       linhas.push(
         `📅 Novo vencimento: ${format(novoVenc, "dd/MM/yyyy", { locale: ptBR })} (+${resultado.diasAdicionais} dias = ${formatBRL(resultado.valorAdicional)})`,
       );
+    }
+    if (temDesconto && descontoPct > 0) {
+      linhas.push(`🏷️ Desconto ${descontoPct}%: -${formatBRL(resultado.descontoValor)}`);
     }
     linhas.push("", `💰 ${resultado.label}: ${formatBRL(resultado.total)}`);
     await navigator.clipboard.writeText(linhas.join("\n"));
@@ -133,6 +165,21 @@ function ProporcionalPage() {
             subtitle="Cliente antigo • paga antes"
           />
         </div>
+
+        {isPos && (
+          <div className="mb-6 flex gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm text-warning">
+            <FileText className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <div className="font-semibold">Boletos já emitidos não podem ser alterados</div>
+              <div className="text-warning/90">
+                No pós-pago o sistema gera automaticamente o boleto do próximo mês. Valor e
+                vencimento ficam <strong>vinculados à nota fiscal</strong> e não podem ser
+                modificados — o cliente paga o boleto cheio e, se necessário, o proporcional dos
+                dias adicionais.
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-[1fr,1fr]">
           {/* Form */}
@@ -180,6 +227,72 @@ function ProporcionalPage() {
                   <DateField value={novoVenc} onChange={setNovoVenc} />
                 </Field>
               )}
+
+              <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">
+                <div>
+                  <Label htmlFor="boleto" className="text-sm">
+                    Existe boleto em aberto?
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Cliente deve pagar o boleto integral + proporcional dos dias adicionais.
+                  </p>
+                </div>
+                <Switch id="boleto" checked={boletoAberto} onCheckedChange={setBoletoAberto} />
+              </div>
+
+              <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">
+                <div>
+                  <Label htmlFor="desc" className="text-sm">
+                    Cliente possui desconto ativo?
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Aplica percentual sobre o valor proporcional e o boleto.
+                  </p>
+                </div>
+                <Switch id="desc" checked={temDesconto} onCheckedChange={setTemDesconto} />
+              </div>
+
+              {temDesconto && (
+                <div className="space-y-2">
+                  <Field label="Desconto (%)">
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={descontoPct || ""}
+                        onChange={(e) => setDescontoPct(Number(e.target.value))}
+                        placeholder="0"
+                      />
+                      <Percent className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    </div>
+                  </Field>
+                  <div className="flex flex-wrap gap-2">
+                    {[10, 15, 20, 30].map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setDescontoPct(p)}
+                        className={cn(
+                          "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                          descontoPct === p
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border/60 bg-card/40 text-muted-foreground hover:bg-card/70",
+                        )}
+                      >
+                        {p}%
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-2 rounded-lg border border-primary/30 bg-primary/5 p-2.5 text-xs text-muted-foreground">
+                    <InfoIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span>
+                      Lembre o cliente: o desconto também pode ser aplicado sobre o valor da
+                      mensalidade do novo plano.
+                    </span>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -212,6 +325,23 @@ function ProporcionalPage() {
 
             {resultado && (
               <>
+                {boletoAberto && (
+                  <Card className="border-warning/40 bg-warning/5">
+                    <CardContent className="flex items-center justify-between p-4">
+                      <div className="flex items-start gap-2">
+                        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                        <div>
+                          <div className="text-xs text-muted-foreground">Boleto em aberto</div>
+                          <div className="text-sm font-medium">Pagar integral (NF vinculada)</div>
+                        </div>
+                      </div>
+                      <div className="text-base font-semibold text-warning">
+                        {formatBRL(resultado.valorBoleto)}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
                 <div className="grid grid-cols-2 gap-3">
                   <BreakdownCard
                     title={isPos ? "Plano antigo" : "Dias já pagos"}
@@ -238,6 +368,23 @@ function ProporcionalPage() {
                       </div>
                       <div className="text-base font-semibold text-primary">
                         {formatBRL(resultado.valorAdicional)}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {temDesconto && descontoPct > 0 && resultado.descontoValor > 0 && (
+                  <Card className="border-success/40 bg-success/5">
+                    <CardContent className="flex items-center justify-between p-4">
+                      <div className="flex items-start gap-2">
+                        <Percent className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                        <div>
+                          <div className="text-xs text-muted-foreground">Desconto aplicado</div>
+                          <div className="text-sm font-medium">{descontoPct}% sobre subtotal</div>
+                        </div>
+                      </div>
+                      <div className="text-base font-semibold text-success">
+                        -{formatBRL(resultado.descontoValor)}
                       </div>
                     </CardContent>
                   </Card>
