@@ -153,3 +153,79 @@ export function calcularMulta({ mensalidade, mesesRestantes }: MultaInput) {
   const multa = mensalidade * mesesRestantes * 0.3;
   return { multa };
 }
+
+export type SuspensaoTipo = "temporaria" | "inadimplencia" | "nenhuma";
+
+export interface MultaAvancadaInput {
+  mensalidade: number;
+  /** Período total de fidelidade contratado (meses). */
+  fidelidadeMeses: number;
+  /** Data de instalação/renovação que iniciou a fidelidade. */
+  dataInstalacao?: Date | null;
+  /** Meses pausados por suspensão (informados manualmente). */
+  mesesPausados?: number;
+  /** Datas de início/fim da suspensão (alternativa aos meses pausados). */
+  suspensaoInicio?: Date | null;
+  suspensaoFim?: Date | null;
+  tipoSuspensao?: SuspensaoTipo;
+  /** Valor de mensalidades em aberto (somado ao total final). */
+  valorEmAberto?: number;
+}
+
+export interface MultaAvancadaResultado {
+  tempoContratoMeses: number;
+  mesesPausados: number;
+  mesesDecorridosLiquidos: number;
+  mesesRestantesFidelidade: number;
+  fidelidadeVigente: boolean;
+  multa: number;
+  valorEmAberto: number;
+  total: number;
+}
+
+export function calcularMultaAvancada(input: MultaAvancadaInput): MultaAvancadaResultado {
+  const {
+    mensalidade,
+    fidelidadeMeses,
+    dataInstalacao,
+    mesesPausados: mesesPausadosManual,
+    suspensaoInicio,
+    suspensaoFim,
+    valorEmAberto = 0,
+  } = input;
+
+  // Tempo total do contrato (meses corridos desde a instalação).
+  const tempoContratoMeses = dataInstalacao
+    ? Math.max(0, Math.floor(differenceInCalendarDays(new Date(), dataInstalacao) / 30))
+    : 0;
+
+  // Meses pausados: prioriza intervalo de datas se ambas informadas, senão usa manual.
+  let mesesPausados = 0;
+  if (suspensaoInicio && suspensaoFim) {
+    mesesPausados = Math.max(
+      0,
+      Math.floor(differenceInCalendarDays(suspensaoFim, suspensaoInicio) / 30),
+    );
+  } else if (mesesPausadosManual && mesesPausadosManual > 0) {
+    mesesPausados = Math.floor(mesesPausadosManual);
+  }
+
+  // Tempo efetivo na fidelidade desconta o período suspenso.
+  const mesesDecorridosLiquidos = Math.max(0, tempoContratoMeses - mesesPausados);
+  const mesesRestantesFidelidade = Math.max(0, fidelidadeMeses - mesesDecorridosLiquidos);
+  const fidelidadeVigente = mesesRestantesFidelidade > 0;
+
+  const multa = mensalidade * mesesRestantesFidelidade * 0.3;
+  const total = multa + Math.max(0, valorEmAberto);
+
+  return {
+    tempoContratoMeses,
+    mesesPausados,
+    mesesDecorridosLiquidos,
+    mesesRestantesFidelidade,
+    fidelidadeVigente,
+    multa,
+    valorEmAberto: Math.max(0, valorEmAberto),
+    total,
+  };
+}
