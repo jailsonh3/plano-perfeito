@@ -68,11 +68,10 @@ function MultaPage() {
   const removeFatura = (id: string) => setFaturas((f) => f.filter((x) => x.id !== id));
 
   const alterarTipoSuspensao = (novoTipo: SuspensaoTipo) => {
+    // Mantém os dados informados ao trocar o tipo. O cálculo já ignora
+    // suspensão quando o tipo é "nenhuma", e ao retornar a um tipo ativo
+    // os valores anteriores voltam a ser considerados automaticamente.
     setTipoSuspensao(novoTipo);
-    setSuspensaoModo("meses");
-    setMesesPausadosManual(0);
-    setSuspensaoInicio(undefined);
-    setSuspensaoFim(undefined);
   };
 
   const result = React.useMemo(
