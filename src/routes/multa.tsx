@@ -67,15 +67,26 @@ function MultaPage() {
     setFaturas((f) => f.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const removeFatura = (id: string) => setFaturas((f) => f.filter((x) => x.id !== id));
 
+  const alterarTipoSuspensao = (novoTipo: SuspensaoTipo) => {
+    setTipoSuspensao(novoTipo);
+    setSuspensaoModo("meses");
+    setMesesPausadosManual(0);
+    setSuspensaoInicio(undefined);
+    setSuspensaoFim(undefined);
+  };
+
   const result = React.useMemo(
     () =>
       calcularMultaAvancada({
         mensalidade,
         fidelidadeMeses: fidelidade,
         dataInstalacao: dataInst ?? null,
-        mesesPausados: suspensaoModo === "meses" ? mesesPausadosManual : 0,
-        suspensaoInicio: suspensaoModo === "datas" ? suspensaoInicio ?? null : null,
-        suspensaoFim: suspensaoModo === "datas" ? suspensaoFim ?? null : null,
+        mesesPausados:
+          tipoSuspensao !== "nenhuma" && suspensaoModo === "meses" ? mesesPausadosManual : 0,
+        suspensaoInicio:
+          tipoSuspensao !== "nenhuma" && suspensaoModo === "datas" ? suspensaoInicio ?? null : null,
+        suspensaoFim:
+          tipoSuspensao !== "nenhuma" && suspensaoModo === "datas" ? suspensaoFim ?? null : null,
         tipoSuspensao,
         valorEmAberto,
       }),
@@ -361,7 +372,7 @@ function MultaPage() {
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setTipoSuspensao(opt.id)}
+                      onClick={() => alterarTipoSuspensao(opt.id)}
                       className={
                         "rounded-lg border px-3 py-2 text-sm font-medium transition-colors " +
                         (tipoSuspensao === opt.id
