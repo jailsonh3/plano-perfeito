@@ -1,4 +1,4 @@
-import { differenceInCalendarDays } from "date-fns";
+import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 
 export const MONTHLY_DAYS = 30;
 export const ISENCAO_DIAS = 5;
@@ -202,10 +202,8 @@ export function calcularMultaAvancada(input: MultaAvancadaInput): MultaAvancadaR
   // Meses pausados: prioriza intervalo de datas se ambas informadas, senão usa manual.
   let mesesPausados = 0;
   if (suspensaoInicio && suspensaoFim) {
-    mesesPausados = Math.max(
-      0,
-      Math.floor(differenceInCalendarDays(suspensaoFim, suspensaoInicio) / 30),
-    );
+    // Conta meses-calendário entre as datas (10/01 → 10/03 = 2 meses).
+    mesesPausados = Math.max(0, differenceInCalendarMonths(suspensaoFim, suspensaoInicio));
   } else if (mesesPausadosManual && mesesPausadosManual > 0) {
     mesesPausados = Math.floor(mesesPausadosManual);
   }
