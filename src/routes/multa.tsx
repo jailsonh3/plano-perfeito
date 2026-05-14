@@ -106,7 +106,11 @@ function MultaPage() {
       `Mensalidade: ${formatBRL(mensalidade)}`,
       `Instalação/Renovação: ${dataInst ? format(dataInst, "dd/MM/yyyy", { locale: ptBR }) : "-"} • Fidelidade ${fidelidade} meses`,
       `Tempo de contrato: ${result.tempoContratoMeses} meses`,
-      `Tempo pausado: ${result.mesesPausados} meses (${tipoSuspensaoLabel[tipoSuspensao]})`,
+      ...(tipoSuspensao !== "nenhuma"
+        ? [
+            `Tempo pausado: ${result.mesesPausados} meses (${tipoSuspensaoLabel[tipoSuspensao]})`,
+          ]
+        : []),
       `Tempo restante de fidelidade: ${result.mesesRestantesFidelidade} meses`,
       "",
       `💰 Multa: ${formatBRL(result.multa)}`,
@@ -433,8 +437,12 @@ function MultaPage() {
             </CardHeader>
             <CardContent className="space-y-2 p-4 text-sm">
               <Row label="Tempo total do contrato" value={`${result.tempoContratoMeses} meses`} />
-              <Row label="Tempo pausado" value={`${result.mesesPausados} meses`} />
-              <Row label="Tipo da suspensão" value={tipoSuspensaoLabel[tipoSuspensao]} />
+              {tipoSuspensao !== "nenhuma" && (
+                <>
+                  <Row label="Tempo pausado" value={`${result.mesesPausados} meses`} />
+                  <Row label="Tipo da suspensão" value={tipoSuspensaoLabel[tipoSuspensao]} />
+                </>
+              )}
               <Row
                 label="Tempo restante de fidelidade"
                 value={`${result.mesesRestantesFidelidade} meses`}
