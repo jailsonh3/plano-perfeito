@@ -191,6 +191,7 @@ export function calcularMultaAvancada(input: MultaAvancadaInput): MultaAvancadaR
     mesesPausados: mesesPausadosManual,
     suspensaoInicio,
     suspensaoFim,
+    tipoSuspensao = "nenhuma",
     valorEmAberto = 0,
   } = input;
 
@@ -199,12 +200,13 @@ export function calcularMultaAvancada(input: MultaAvancadaInput): MultaAvancadaR
     ? Math.max(0, Math.floor(differenceInCalendarDays(new Date(), dataInstalacao) / 30))
     : 0;
 
-  // Meses pausados: prioriza intervalo de datas se ambas informadas, senão usa manual.
+  // Meses pausados só entram no cálculo quando há suspensão selecionada.
+  // Isso evita reaproveitar dados antigos ao trocar para "Nenhuma".
   let mesesPausados = 0;
-  if (suspensaoInicio && suspensaoFim) {
+  if (tipoSuspensao !== "nenhuma" && suspensaoInicio && suspensaoFim) {
     // Conta meses-calendário entre as datas (10/01 → 10/03 = 2 meses).
     mesesPausados = Math.max(0, differenceInCalendarMonths(suspensaoFim, suspensaoInicio));
-  } else if (mesesPausadosManual && mesesPausadosManual > 0) {
+  } else if (tipoSuspensao !== "nenhuma" && mesesPausadosManual && mesesPausadosManual > 0) {
     mesesPausados = Math.floor(mesesPausadosManual);
   }
 
