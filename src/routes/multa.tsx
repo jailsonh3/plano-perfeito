@@ -37,10 +37,6 @@ function MultaPage() {
 
   // Suspensão
   const [tipoSuspensao, setTipoSuspensao] = React.useState<SuspensaoTipo>("nenhuma");
-  const [suspensaoModo, setSuspensaoModo] = React.useState<"meses" | "datas">("meses");
-  const [mesesPausadosManual, setMesesPausadosManual] = React.useState<number>(0);
-  const [suspensaoInicio, setSuspensaoInicio] = React.useState<Date | undefined>();
-  const [suspensaoFim, setSuspensaoFim] = React.useState<Date | undefined>();
 
   // Pendências financeiras
   type Fatura = {
@@ -49,30 +45,58 @@ function MultaPage() {
     valor: number;
     tipo: "original" | "atualizado";
   };
-  const [faturaGerada, setFaturaGerada] = React.useState(false);
-  const [faturas, setFaturas] = React.useState<Fatura[]>([]);
 
-  const mostrarFaturas = tipoSuspensao === "inadimplencia" || faturaGerada;
+  // Estado independente por tipo de suspensão (não compartilha dados entre tipos)
+  type DadosSuspensao = {
+    modo: "meses" | "datas";
+    mesesPausados: number;
+    inicio?: Date;
+    fim?: Date;
+    faturaGerada: boolean;
+    faturas: Fatura[];
+  };
+  type TipoAtivo = Exclude<SuspensaoTipo, "nenhuma">;
+  const criarDadosVazios = (tipo: TipoAtivo): DadosSuspensao => ({
+    modo: "meses",
+    mesesPausados: 0,
+    inicio: undefined,
+    fim: undefined,
+    // Inadimplência sempre lista faturas pendentes por padrão
+    faturaGerada: tipo === "inadimplencia",
+    faturas: [],
+  });
+  const [dadosPorTipo, setDadosPorTipo] = React.useState<Record<TipoAtivo, DadosSuspensao>>({
+    temporaria: criarDadosVazios("temporaria"),
+    inadimplencia: criarDadosVazios("inadimplencia"),
+  });
+
+  const tipoAtivo: TipoAtivo | null =
+    tipoSuspensao === "nenhuma" ? null : (tipoSuspensao as TipoAtivo);
+  const dadosAtuais = tipoAtivo ? dadosPorTipo[tipoAtivo] : null;
+
+  const patchDados = (patch: Partial<DadosSuspensao>) => {
+    if (!tipoAtivo) return;
+    setDadosPorTipo((d) => ({ ...d, [tipoAtivo]: { ...d[tipoAtivo], ...patch } }));
+  };
+
+  const mostrarFaturas = !!dadosAtuais && dadosAtuais.faturaGerada;
+  const faturasAtuais = dadosAtuais?.faturas ?? [];
   const valorEmAberto = React.useMemo(
-    () => (mostrarFaturas ? faturas.reduce((s, f) => s + (f.valor || 0), 0) : 0),
-    [mostrarFaturas, faturas],
+    () => (mostrarFaturas ? faturasAtuais.reduce((s, f) => s + (f.valor || 0), 0) : 0),
+    [mostrarFaturas, faturasAtuais],
   );
 
   const addFatura = () =>
-    setFaturas((f) => [
-      ...f,
-      { id: crypto.randomUUID(), descricao: "", valor: 0, tipo: "original" },
-    ]);
+    patchDados({
+      faturas: [
+        ...faturasAtuais,
+        { id: crypto.randomUUID(), descricao: "", valor: 0, tipo: "original" },
+      ],
+    });
   const updateFatura = (id: string, patch: Partial<Fatura>) =>
-    setFaturas((f) => f.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-  const removeFatura = (id: string) => setFaturas((f) => f.filter((x) => x.id !== id));
-
-  const alterarTipoSuspensao = (novoTipo: SuspensaoTipo) => {
-    // Mantém os dados informados ao trocar o tipo. O cálculo já ignora
-    // suspensão quando o tipo é "nenhuma", e ao retornar a um tipo ativo
-    // os valores anteriores voltam a ser considerados automaticamente.
-    setTipoSuspensao(novoTipo);
-  };
+    patchDados({ faturas: faturasAtuais.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+  const removeFatura = (id: string) =>
+    patchDados({ faturas: faturasAtuais.filter((x) => x.id !== id) });
 
   const result = React.useMemo(
     () =>
@@ -81,25 +105,15 @@ function MultaPage() {
         fidelidadeMeses: fidelidade,
         dataInstalacao: dataInst ?? null,
         mesesPausados:
-          tipoSuspensao !== "nenhuma" && suspensaoModo === "meses" ? mesesPausadosManual : 0,
+          dadosAtuais && dadosAtuais.modo === "meses" ? dadosAtuais.mesesPausados : 0,
         suspensaoInicio:
-          tipoSuspensao !== "nenhuma" && suspensaoModo === "datas" ? suspensaoInicio ?? null : null,
+          dadosAtuais && dadosAtuais.modo === "datas" ? dadosAtuais.inicio ?? null : null,
         suspensaoFim:
-          tipoSuspensao !== "nenhuma" && suspensaoModo === "datas" ? suspensaoFim ?? null : null,
+          dadosAtuais && dadosAtuais.modo === "datas" ? dadosAtuais.fim ?? null : null,
         tipoSuspensao,
         valorEmAberto,
       }),
-    [
-      mensalidade,
-      fidelidade,
-      dataInst,
-      suspensaoModo,
-      mesesPausadosManual,
-      suspensaoInicio,
-      suspensaoFim,
-      tipoSuspensao,
-      valorEmAberto,
-    ],
+    [mensalidade, fidelidade, dataInst, dadosAtuais, tipoSuspensao, valorEmAberto],
   );
 
   const podeCalcular = mensalidade > 0 && !!dataInst;
@@ -129,7 +143,7 @@ function MultaPage() {
         ? [
             "",
             "📄 Faturas pendentes:",
-            ...faturas.map(
+            ...faturasAtuais.map(
               (f) =>
                 `• ${f.descricao || "Fatura"} — ${formatBRL(f.valor)} (${
                   f.tipo === "original" ? "valor original" : "atualizado pelo financeiro"
