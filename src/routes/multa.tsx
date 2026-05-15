@@ -55,8 +55,7 @@ function MultaPage() {
     faturaGerada: boolean;
     faturas: Fatura[];
   };
-  type TipoAtivo = Exclude<SuspensaoTipo, "nenhuma">;
-  const criarDadosVazios = (tipo: TipoAtivo): DadosSuspensao => ({
+  const criarDadosVazios = (tipo: SuspensaoTipo): DadosSuspensao => ({
     modo: "meses",
     mesesPausados: 0,
     inicio: undefined,
@@ -65,22 +64,21 @@ function MultaPage() {
     faturaGerada: tipo === "inadimplencia",
     faturas: [],
   });
-  const [dadosPorTipo, setDadosPorTipo] = React.useState<Record<TipoAtivo, DadosSuspensao>>({
+  const [dadosPorTipo, setDadosPorTipo] = React.useState<Record<SuspensaoTipo, DadosSuspensao>>({
+    nenhuma: criarDadosVazios("nenhuma"),
     temporaria: criarDadosVazios("temporaria"),
     inadimplencia: criarDadosVazios("inadimplencia"),
   });
 
-  const tipoAtivo: TipoAtivo | null =
-    tipoSuspensao === "nenhuma" ? null : (tipoSuspensao as TipoAtivo);
-  const dadosAtuais = tipoAtivo ? dadosPorTipo[tipoAtivo] : null;
+  const dadosAtuais = dadosPorTipo[tipoSuspensao];
+  const temSuspensao = tipoSuspensao !== "nenhuma";
 
   const patchDados = (patch: Partial<DadosSuspensao>) => {
-    if (!tipoAtivo) return;
-    setDadosPorTipo((d) => ({ ...d, [tipoAtivo]: { ...d[tipoAtivo], ...patch } }));
+    setDadosPorTipo((d) => ({ ...d, [tipoSuspensao]: { ...d[tipoSuspensao], ...patch } }));
   };
 
-  const mostrarFaturas = !!dadosAtuais && dadosAtuais.faturaGerada;
-  const faturasAtuais = dadosAtuais?.faturas ?? [];
+  const mostrarFaturas = dadosAtuais.faturaGerada;
+  const faturasAtuais = dadosAtuais.faturas;
   const valorEmAberto = React.useMemo(
     () => (mostrarFaturas ? faturasAtuais.reduce((s, f) => s + (f.valor || 0), 0) : 0),
     [mostrarFaturas, faturasAtuais],
@@ -105,11 +103,11 @@ function MultaPage() {
         fidelidadeMeses: fidelidade,
         dataInstalacao: dataInst ?? null,
         mesesPausados:
-          dadosAtuais && dadosAtuais.modo === "meses" ? dadosAtuais.mesesPausados : 0,
+          temSuspensao && dadosAtuais.modo === "meses" ? dadosAtuais.mesesPausados : 0,
         suspensaoInicio:
-          dadosAtuais && dadosAtuais.modo === "datas" ? dadosAtuais.inicio ?? null : null,
+          temSuspensao && dadosAtuais.modo === "datas" ? dadosAtuais.inicio ?? null : null,
         suspensaoFim:
-          dadosAtuais && dadosAtuais.modo === "datas" ? dadosAtuais.fim ?? null : null,
+          temSuspensao && dadosAtuais.modo === "datas" ? dadosAtuais.fim ?? null : null,
         tipoSuspensao,
         valorEmAberto,
       }),
@@ -297,8 +295,8 @@ function MultaPage() {
                 </p>
               </div>
 
-              {dadosAtuais && tipoAtivo && (
-                <>
+              <>
+                {temSuspensao && (
                   <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">
                     <div>
                       <Label htmlFor="modo-datas" className="text-sm">
@@ -314,8 +312,9 @@ function MultaPage() {
                       onCheckedChange={(v) => patchDados({ modo: v ? "datas" : "meses" })}
                     />
                   </div>
+                )}
 
-                  {dadosAtuais.modo === "meses" ? (
+                {temSuspensao && (dadosAtuais.modo === "meses" ? (
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium text-muted-foreground">
                         Meses pausados
@@ -348,7 +347,7 @@ function MultaPage() {
                         />
                       </div>
                     </div>
-                  )}
+                  ))}
 
                   <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">
                     <div>
@@ -356,9 +355,11 @@ function MultaPage() {
                         Existe fatura já gerada?
                       </Label>
                       <p className="text-xs text-muted-foreground">
-                        {tipoAtivo === "inadimplencia"
+                        {tipoSuspensao === "inadimplencia"
                           ? "Inadimplência exige listar as faturas em aberto."
-                          : "Ative para listar faturas pendentes deste período."}
+                          : tipoSuspensao === "temporaria"
+                            ? "Ative para listar faturas pendentes deste período."
+                            : "Ative para listar faturas já geradas em sistema."}
                       </p>
                     </div>
                     <Switch
@@ -455,8 +456,7 @@ function MultaPage() {
                       </p>
                     </div>
                   )}
-                </>
-              )}
+              </>
             </CardContent>
           </Card>
         </div>
