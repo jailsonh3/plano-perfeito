@@ -139,7 +139,7 @@ function MultaPage() {
       "",
       `💰 Multa: ${formatBRL(result.multa)}`,
       "Fórmula: mensalidade × meses restantes × 30%",
-      ...(mostrarFaturas && faturas.length > 0
+      ...(mostrarFaturas && faturasAtuais.length > 0
         ? [
             "",
             "📄 Faturas pendentes:",
@@ -257,111 +257,6 @@ function MultaPage() {
                 </div>
               </div>
 
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">
-                  <div>
-                    <Label htmlFor="fatura-gerada" className="text-sm">
-                      Existe fatura já gerada?
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      Ative para listar faturas pendentes (também aparece em inadimplência).
-                    </p>
-                  </div>
-                  <Switch
-                    id="fatura-gerada"
-                    checked={faturaGerada}
-                    onCheckedChange={setFaturaGerada}
-                  />
-                </div>
-
-                {mostrarFaturas && (
-                  <div className="space-y-3 rounded-lg border border-border/60 bg-card/40 p-3">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium text-muted-foreground">
-                        Faturas pendentes
-                      </Label>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={addFatura}
-                        className="h-7 px-2 text-xs"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        Adicionar
-                      </Button>
-                    </div>
-
-                    {faturas.length === 0 && (
-                      <p className="text-[11px] text-muted-foreground">
-                        Nenhuma fatura adicionada. Clique em “Adicionar” para informar cada
-                        pendência.
-                      </p>
-                    )}
-
-                    {faturas.map((f) => (
-                      <div
-                        key={f.id}
-                        className="space-y-2 rounded-md border border-border/60 bg-background/60 p-2.5"
-                      >
-                        <div className="grid grid-cols-[1fr_auto] gap-2">
-                          <Input
-                            placeholder="Descrição (ex.: Fatura 01/2026)"
-                            value={f.descricao}
-                            onChange={(e) => updateFatura(f.id, { descricao: e.target.value })}
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => removeFatura(f.id)}
-                            aria-label="Remover fatura"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        <CurrencyInput
-                          value={f.valor}
-                          onValueChange={(v) => updateFatura(f.id, { valor: v })}
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                          {(
-                            [
-                              { id: "original", label: "Valor original do plano" },
-                              { id: "atualizado", label: "Atualizado pelo financeiro" },
-                            ] as { id: Fatura["tipo"]; label: string }[]
-                          ).map((opt) => (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => updateFatura(f.id, { tipo: opt.id })}
-                              className={
-                                "rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors " +
-                                (f.tipo === opt.id
-                                  ? "border-primary bg-primary/10 text-primary"
-                                  : "border-border/60 bg-card/40 text-muted-foreground hover:bg-card/70")
-                              }
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-
-                    {faturas.length > 0 && (
-                      <div className="flex items-center justify-between border-t border-border/60 pt-2 text-sm">
-                        <span className="text-muted-foreground">Subtotal em aberto</span>
-                        <span className="font-semibold">{formatBRL(valorEmAberto)}</span>
-                      </div>
-                    )}
-                    <p className="text-[11px] text-muted-foreground">
-                      Juros e mora são calculados pelo financeiro. Use “Atualizado” quando o valor
-                      já vier com encargos do sistema financeiro.
-                    </p>
-                  </div>
-                )}
-              </div>
             </CardContent>
           </Card>
 
@@ -385,7 +280,7 @@ function MultaPage() {
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => alterarTipoSuspensao(opt.id)}
+                      onClick={() => setTipoSuspensao(opt.id)}
                       className={
                         "rounded-lg border px-3 py-2 text-sm font-medium transition-colors " +
                         (tipoSuspensao === opt.id
@@ -402,7 +297,7 @@ function MultaPage() {
                 </p>
               </div>
 
-              {tipoSuspensao !== "nenhuma" && (
+              {dadosAtuais && tipoAtivo && (
                 <>
                   <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">
                     <div>
@@ -415,12 +310,12 @@ function MultaPage() {
                     </div>
                     <Switch
                       id="modo-datas"
-                      checked={suspensaoModo === "datas"}
-                      onCheckedChange={(v) => setSuspensaoModo(v ? "datas" : "meses")}
+                      checked={dadosAtuais.modo === "datas"}
+                      onCheckedChange={(v) => patchDados({ modo: v ? "datas" : "meses" })}
                     />
                   </div>
 
-                  {suspensaoModo === "meses" ? (
+                  {dadosAtuais.modo === "meses" ? (
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium text-muted-foreground">
                         Meses pausados
@@ -429,8 +324,8 @@ function MultaPage() {
                         type="number"
                         min={0}
                         max={36}
-                        value={mesesPausadosManual || ""}
-                        onChange={(e) => setMesesPausadosManual(Number(e.target.value))}
+                        value={dadosAtuais.mesesPausados || ""}
+                        onChange={(e) => patchDados({ mesesPausados: Number(e.target.value) })}
                         placeholder="0"
                       />
                     </div>
@@ -440,12 +335,124 @@ function MultaPage() {
                         <Label className="text-xs font-medium text-muted-foreground">
                           Início
                         </Label>
-                        <DateField value={suspensaoInicio} onChange={setSuspensaoInicio} />
+                        <DateField
+                          value={dadosAtuais.inicio}
+                          onChange={(d) => patchDados({ inicio: d })}
+                        />
                       </div>
                       <div className="space-y-1.5">
                         <Label className="text-xs font-medium text-muted-foreground">Fim</Label>
-                        <DateField value={suspensaoFim} onChange={setSuspensaoFim} />
+                        <DateField
+                          value={dadosAtuais.fim}
+                          onChange={(d) => patchDados({ fim: d })}
+                        />
                       </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">
+                    <div>
+                      <Label htmlFor="fatura-gerada" className="text-sm">
+                        Existe fatura já gerada?
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        {tipoAtivo === "inadimplencia"
+                          ? "Inadimplência exige listar as faturas em aberto."
+                          : "Ative para listar faturas pendentes deste período."}
+                      </p>
+                    </div>
+                    <Switch
+                      id="fatura-gerada"
+                      checked={dadosAtuais.faturaGerada}
+                      onCheckedChange={(v) => patchDados({ faturaGerada: v })}
+                    />
+                  </div>
+
+                  {dadosAtuais.faturaGerada && (
+                    <div className="space-y-3 rounded-lg border border-border/60 bg-card/40 p-3">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-medium text-muted-foreground">
+                          Faturas pendentes
+                        </Label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={addFatura}
+                          className="h-7 px-2 text-xs"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Adicionar
+                        </Button>
+                      </div>
+
+                      {faturasAtuais.length === 0 && (
+                        <p className="text-[11px] text-muted-foreground">
+                          Nenhuma fatura adicionada. Clique em “Adicionar” para informar cada
+                          pendência.
+                        </p>
+                      )}
+
+                      {faturasAtuais.map((f) => (
+                        <div
+                          key={f.id}
+                          className="space-y-2 rounded-md border border-border/60 bg-background/60 p-2.5"
+                        >
+                          <div className="grid grid-cols-[1fr_auto] gap-2">
+                            <Input
+                              placeholder="Descrição (ex.: Fatura 01/2026)"
+                              value={f.descricao}
+                              onChange={(e) => updateFatura(f.id, { descricao: e.target.value })}
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => removeFatura(f.id)}
+                              aria-label="Remover fatura"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <CurrencyInput
+                            value={f.valor}
+                            onValueChange={(v) => updateFatura(f.id, { valor: v })}
+                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            {(
+                              [
+                                { id: "original", label: "Valor original do plano" },
+                                { id: "atualizado", label: "Atualizado pelo financeiro" },
+                              ] as { id: Fatura["tipo"]; label: string }[]
+                            ).map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => updateFatura(f.id, { tipo: opt.id })}
+                                className={
+                                  "rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors " +
+                                  (f.tipo === opt.id
+                                    ? "border-primary bg-primary/10 text-primary"
+                                    : "border-border/60 bg-card/40 text-muted-foreground hover:bg-card/70")
+                                }
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+
+                      {faturasAtuais.length > 0 && (
+                        <div className="flex items-center justify-between border-t border-border/60 pt-2 text-sm">
+                          <span className="text-muted-foreground">Subtotal em aberto</span>
+                          <span className="font-semibold">{formatBRL(valorEmAberto)}</span>
+                        </div>
+                      )}
+                      <p className="text-[11px] text-muted-foreground">
+                        Juros e mora são calculados pelo financeiro. Use “Atualizado” quando o
+                        valor já vier com encargos do sistema financeiro.
+                      </p>
                     </div>
                   )}
                 </>
