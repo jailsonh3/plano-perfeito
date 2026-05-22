@@ -26,6 +26,23 @@ export function maskBRL(input: string): string {
   });
 }
 
+/** Diferença em dias usando mês comercial de 30 dias (ignora qualquer dia 31). */
+export function diffDiasComerciais(inicio: Date, fim: Date): number {
+  if (!inicio || !fim) return 0;
+  const a = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate());
+  const b = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate());
+  if (b <= a) return 0;
+  let count = 0;
+  const cur = new Date(a);
+  // Conta cada dia transcorrido entre `a` (exclusivo) e `b` (inclusivo),
+  // pulando ocorrências do dia 31.
+  while (cur < b) {
+    cur.setDate(cur.getDate() + 1);
+    if (cur.getDate() !== 31) count++;
+  }
+  return count;
+}
+
 export type ClienteTipo = "postpago" | "prepago";
 
 export interface ProporcionalInput {
@@ -76,12 +93,12 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
   const diariaNova = valorNovo / MONTHLY_DAYS;
 
   // Dias restantes do ciclo do plano novo (do dia da mudança até o vencimento)
-  const diasNovo = Math.max(0, differenceInCalendarDays(proximoVencimento, dataMudanca));
+  const diasNovo = diffDiasComerciais(dataMudanca, proximoVencimento);
 
   // Dias já consumidos do ciclo antigo: assume ciclo de 30 dias terminando no vencimento
   const inicioCiclo = new Date(proximoVencimento);
   inicioCiclo.setDate(inicioCiclo.getDate() - MONTHLY_DAYS);
-  const diasAntigo = Math.max(0, differenceInCalendarDays(dataMudanca, inicioCiclo));
+  const diasAntigo = diffDiasComerciais(inicioCiclo, dataMudanca);
 
   const isencao = diasNovo < ISENCAO_DIAS;
   const valorNovoCobrar = isencao ? 0 : diasNovo * diariaNova;
@@ -92,10 +109,7 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
   let diasAdicionais = 0;
   let valorAdicional = 0;
   if (input.alterarVencimento && input.novoVencimento) {
-    diasAdicionais = Math.max(
-      0,
-      differenceInCalendarDays(input.novoVencimento, proximoVencimento),
-    );
+    diasAdicionais = diffDiasComerciais(proximoVencimento, input.novoVencimento);
     const isencaoAdicional = diasAdicionais > 0 && diasAdicionais < ISENCAO_DIAS;
     valorAdicional = isencaoAdicional ? 0 : diasAdicionais * diariaNova;
   }
@@ -197,7 +211,7 @@ export function calcularMultaAvancada(input: MultaAvancadaInput): MultaAvancadaR
 
   // Tempo total do contrato (meses corridos desde a instalação).
   const tempoContratoMeses = dataInstalacao
-    ? Math.max(0, Math.floor(differenceInCalendarDays(new Date(), dataInstalacao) / 30))
+    ? Math.floor(diffDiasComerciais(dataInstalacao, new Date()) / 30)
     : 0;
 
   // Meses pausados só entram no cálculo quando há suspensão selecionada.
