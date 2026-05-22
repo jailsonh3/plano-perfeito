@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
-import { differenceInCalendarDays, format } from "date-fns";
+import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   CalendarClock,
@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { formatBRL, ISENCAO_DIAS, MONTHLY_DAYS, type ClienteTipo } from "@/lib/calc";
+import { diffDiasComerciais, formatBRL, ISENCAO_DIAS, MONTHLY_DAYS, type ClienteTipo } from "@/lib/calc";
 
 export const Route = createFileRoute("/vencimento")({
   head: () => ({
@@ -54,9 +54,7 @@ function VencimentoPage() {
 
   const diaria = mensalidade / MONTHLY_DAYS;
   const diasAdicionais =
-    vencAtual && novoVenc
-      ? Math.max(0, differenceInCalendarDays(novoVenc, vencAtual))
-      : 0;
+    vencAtual && novoVenc ? diffDiasComerciais(vencAtual, novoVenc) : 0;
   const isencaoAplicada = diasAdicionais > 0 && diasAdicionais < ISENCAO_DIAS;
   const proporcional = isencaoAplicada ? 0 : diasAdicionais * diaria;
   const valorBoleto = boletoAberto ? mensalidade : 0;
