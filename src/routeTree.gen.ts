@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as VencimentoRouteImport } from './routes/vencimento'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as MultaRouteImport } from './routes/multa'
+import { Route as ClientesRouteImport } from './routes/clientes'
 import { Route as IndexRouteImport } from './routes/index'
 
 const VencimentoRoute = VencimentoRouteImport.update({
@@ -29,6 +30,11 @@ const MultaRoute = MultaRouteImport.update({
   path: '/multa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClientesRoute = ClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -37,12 +43,14 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/clientes': typeof ClientesRoute
   '/multa': typeof MultaRoute
   '/sobre': typeof SobreRoute
   '/vencimento': typeof VencimentoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/clientes': typeof ClientesRoute
   '/multa': typeof MultaRoute
   '/sobre': typeof SobreRoute
   '/vencimento': typeof VencimentoRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/clientes': typeof ClientesRoute
   '/multa': typeof MultaRoute
   '/sobre': typeof SobreRoute
   '/vencimento': typeof VencimentoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/multa' | '/sobre' | '/vencimento'
+  fullPaths: '/' | '/clientes' | '/multa' | '/sobre' | '/vencimento'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/multa' | '/sobre' | '/vencimento'
-  id: '__root__' | '/' | '/multa' | '/sobre' | '/vencimento'
+  to: '/' | '/clientes' | '/multa' | '/sobre' | '/vencimento'
+  id: '__root__' | '/' | '/clientes' | '/multa' | '/sobre' | '/vencimento'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ClientesRoute: typeof ClientesRoute
   MultaRoute: typeof MultaRoute
   SobreRoute: typeof SobreRoute
   VencimentoRoute: typeof VencimentoRoute
@@ -92,6 +102,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MultaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clientes': {
+      id: '/clientes'
+      path: '/clientes'
+      fullPath: '/clientes'
+      preLoaderRoute: typeof ClientesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ClientesRoute: ClientesRoute,
   MultaRoute: MultaRoute,
   SobreRoute: SobreRoute,
   VencimentoRoute: VencimentoRoute,
@@ -111,12 +129,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

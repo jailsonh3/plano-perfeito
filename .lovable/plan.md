@@ -1,62 +1,42 @@
-# Padronizar cálculo proporcional para mês comercial (30 dias)
+## Objetivo
+Adicionar uma nova página **Clientes** ao projeto para buscar clientes antigos por ID ou nome, usando uma base de dados local.
 
-## Problema
+## Adaptações ao stack do projeto
+O projeto é TanStack Start + TypeScript + Tailwind + shadcn/ui (não CRA/React puro). Vou seguir as convenções existentes em vez do esqueleto `/pages/*.jsx` sugerido:
 
-Hoje as telas de proporcional usam `differenceInCalendarDays` (date-fns), que conta os dias reais do calendário. Em meses com 31 dias o denominador/quantidade de dias fica inflado e o valor proporcional sai maior do que o contrato prevê (mês comercial de 30 dias).
+- Rota nova em `src/routes/clientes.tsx` (TanStack file-based routing) — equivalente a `ClientesAntigos.jsx`.
+- Componentes em `src/components/clientes/` (`BuscaCliente.tsx`, `ClienteCard.tsx`, `ClienteDetalhes.tsx`).
+- Base de dados em `src/data/clientes-db.ts` (TypeScript, exportando `baseDadosContratos` com o tipo `Contrato`). Inicialmente com os 2 registros de exemplo do prompt — o usuário poderá colar a base completa depois.
+- Link no `Header` (`src/components/Header.tsx`) com ícone `Users`.
 
-## Regra nova
+## Funcionalidades
+1. **Busca dinâmica** com `useState` + `useMemo`, debounce de 200ms via `useDeferredValue`.
+   - Match por `id.includes(termo)` OU `cliente` normalizado (lowercase + remoção de acentos via `String.normalize("NFD").replace(/\p{Diacritic}/gu, "")`) `.includes(termo normalizado)`.
+2. **Input** com `Search` icon, `autoFocus`, botão **limpar** (`X`) quando há texto.
+3. **Lista de resultados** em grid responsivo de cards (`ClienteCard`) mostrando nome, ID, categoria, cidade, ciclo, grupo, valor — com ícones Lucide (`User`, `Hash`, `Tag`, `MapPin`, `RefreshCw`, `Users`, `DollarSign`).
+4. **Estados**:
+   - Sem termo: hint para começar a digitar.
+   - Carregando (enquanto `deferredValue !== value`): skeletons (`@/components/ui/skeleton`).
+   - Sem resultados: mensagem "Nenhum cliente encontrado".
+   - Com resultados: contagem "N clientes encontrados".
+5. **Detalhes**: clique no card abre `Sheet` (drawer lateral do shadcn) com todos os campos formatados e botão fechar.
+6. **Performance**: limitar render a 100 primeiros resultados (com aviso se houver mais), `useMemo` para filtragem.
 
-- Todos os meses valem 30 dias para fins de cálculo.
-- O dia 31 **não conta** como dia adicional de uso/cobrança: ao percorrer um intervalo de datas, qualquer ocorrência de dia 31 é ignorada.
-- A diária continua sendo `mensalidade / 30`.
-- A regra de isenção (<5 dias) e demais fórmulas permanecem iguais — muda apenas a contagem de dias.
+## Design
+- Usa tokens semânticos do `src/styles.css` (sem cores hardcoded).
+- Cards com `bg-card`, `border-border`, hover sutil, `rounded-xl`, transição suave.
+- Valor formatado em destaque com cor `primary`.
+- Layout responsivo: 1 coluna mobile, 2 colunas md, 3 colunas lg.
 
-### Exemplos esperados
-
-- 15/01 → 30/01 = 15 dias (igual hoje).
-- 15/01 → 31/01 = **15 dias** (hoje conta 16).
-- 15/01 → 01/02 = **16 dias** (dia 31/01 ignorado; hoje conta 17).
-- 10/01/2026 → 10/03/2026 = 60 dias (2 meses comerciais; já estava correto em meses).
-
-## Mudanças técnicas
-
-### 1. `src/lib/calc.ts`
-
-Adicionar helper puro:
-
-```ts
-/** Diferença em dias usando mês comercial de 30 dias (ignora qualquer dia 31). */
-export function diffDiasComerciais(inicio: Date, fim: Date): number
-```
-
-Implementação: normaliza para meia-noite, percorre dia a dia de `inicio` até `fim` e incrementa o contador apenas quando `date.getDate() !== 31`. Retorna 0 se `fim <= inicio`. Suporta intervalos longos (varre por iteração de datas; tudo client-side, sem custo relevante).
-
-Substituir os usos de `differenceInCalendarDays` voltados a cálculo proporcional por `diffDiasComerciais`:
-
-- `calcularProporcional`:
-  - `diasNovo = diffDiasComerciais(dataMudanca, proximoVencimento)`
-  - `diasAntigo = diffDiasComerciais(inicioCiclo, dataMudanca)` onde `inicioCiclo` continua sendo `proximoVencimento - 30 dias`
-  - `diasAdicionais = diffDiasComerciais(proximoVencimento, novoVencimento)`
-- `calcularMultaAvancada`:
-  - `tempoContratoMeses = Math.floor(diffDiasComerciais(dataInstalacao, hoje) / 30)` — mantém consistência da convenção comercial. A contagem de meses pausados via `differenceInCalendarMonths` continua igual (já trabalha em meses).
-
-### 2. `src/routes/vencimento.tsx`
-
-- Trocar `differenceInCalendarDays(novoVenc, vencAtual)` por `diffDiasComerciais(vencAtual, novoVenc)` no cálculo de `diasAdicionais`.
-- Importar `diffDiasComerciais` de `@/lib/calc`.
-- Nenhuma mudança de UI/copy.
-
-### 3. `src/routes/index.tsx` e `src/routes/multa.tsx`
-
-- Verificar se há uso direto de `differenceInCalendarDays` para contagem de dias proporcionais. Se houver, substituir pelo helper. Se só consomem os resultados de `calc.ts`, nenhuma mudança é necessária.
+## Arquivos
+- **Novo** `src/data/clientes-db.ts` — exporta `baseDadosContratos: Contrato[]` e `type Contrato`.
+- **Novo** `src/routes/clientes.tsx` — rota `/clientes` com `head()` (title/description) e composição dos componentes.
+- **Novo** `src/components/clientes/BuscaCliente.tsx` — input controlado + botão limpar.
+- **Novo** `src/components/clientes/ClienteCard.tsx` — card de resultado.
+- **Novo** `src/components/clientes/ClienteDetalhes.tsx` — `Sheet` com detalhes.
+- **Editado** `src/components/Header.tsx` — adiciona item "Clientes" (`Users` icon → `/clientes`).
+- `src/routeTree.gen.ts` é regenerado automaticamente.
 
 ## Fora de escopo
-
-- Nenhuma alteração visual.
-- Página `/sobre` (texto das fórmulas) pode receber uma nota curta sobre "dia 31 não conta" em iteração futura, se solicitado.
-- Cálculo de meses pausados por datas (10/01→10/03 = 2 meses) já está correto e não muda.
-
-## Validação
-
-- Conferir manualmente os exemplos acima na tela `/vencimento` (15/01→31/01 deve dar 15 dias, não 16).
-- Conferir na tela `/` que mudança em mês de 31 dias gera valor proporcional batendo com `dias * mensalidade/30`.
+- Carregar uma base completa de clientes — começo com os 2 exemplos; o usuário substitui depois colando o array real.
+- Persistência, edição, autenticação.
