@@ -130,9 +130,11 @@ export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
-import type { router } from './router.tsx'
-declare module '@tanstack/react-router' {
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
   interface Register {
-    router: typeof router
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
   }
 }
