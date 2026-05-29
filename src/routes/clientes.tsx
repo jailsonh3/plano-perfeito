@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useEffect, useDeferredValue, useRef, useState } from "react";
 import { Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BuscaCliente } from "@/components/clientes/BuscaCliente";
 import { ClienteCard } from "@/components/clientes/ClienteCard";
 import { ClienteDetalhes } from "@/components/clientes/ClienteDetalhes";
-import { baseDadosContratos, type Contrato } from "@/data/clientes-db";
+import { buscarClientes, type Contrato } from "@/data/clientes-db";
 import { Header } from "@/components/Header";
 import { ModalSenha, getAuthStatus } from "@/components/clientes/ModalSenha";
 
@@ -22,34 +22,36 @@ export const Route = createFileRoute("/clientes")({
   component: ClientesPage,
 });
 
-const MAX_RESULTADOS = 100;
-
-function normalizar(s: string) {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "");
-}
-
 function ClientesPage() {
   const [autorizado, setAutorizado] = useState(getAuthStatus);
   const [termo, setTermo] = useState("");
   const termoDiferido = useDeferredValue(termo);
-  const carregando = termo !== termoDiferido;
+  const [resultados, setResultados] = useState<Contrato[]>([]);
+  const [carregando, setCarregando] = useState(false);
+  const idRef = useRef(0);
+
+  useEffect(() => {
+    const t = termoDiferido.trim();
+    if (!t) {
+      setResultados([]);
+      setCarregando(false);
+      return;
+    }
+
+    const id = ++idRef.current;
+    setCarregando(true);
+
+    buscarClientes(t).then((res) => {
+      if (id === idRef.current) {
+        setResultados(res);
+        setCarregando(false);
+      }
+    });
+  }, [termoDiferido]);
 
   const [selecionado, setSelecionado] = useState<Contrato | null>(null);
   const [aberto, setAberto] = useState(false);
 
-  const resultados = useMemo(() => {
-    const t = termoDiferido.trim();
-    if (!t) return [];
-    const tNorm = normalizar(t);
-    return baseDadosContratos.filter(
-      (c) => c.id.includes(t) || normalizar(c.cliente).includes(tNorm),
-    );
-  }, [termoDiferido]);
-
-  const visiveis = resultados.slice(0, MAX_RESULTADOS);
   const temBusca = termoDiferido.trim().length > 0;
 
   return (
@@ -81,7 +83,6 @@ function ClientesPage() {
                 <span>
                   {resultados.length}{" "}
                   {resultados.length === 1 ? "cliente encontrado" : "clientes encontrados"}
-                  {resultados.length > MAX_RESULTADOS && ` (exibindo ${MAX_RESULTADOS})`}
                 </span>
               ) : (
                 <span>&nbsp;</span>
@@ -105,7 +106,7 @@ function ClientesPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                  {visiveis.map((c) => (
+                  {resultados.map((c) => (
                     <ClienteCard
                       key={c.id}
                       cliente={c}

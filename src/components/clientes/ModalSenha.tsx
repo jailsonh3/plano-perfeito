@@ -8,6 +8,7 @@ const SENHA = import.meta.env.VITE_CLIENTES_SENHA ?? "infoweb2026";
 const STORAGE_KEY = "clientes-auth";
 
 export function getAuthStatus(): boolean {
+  if (typeof sessionStorage === "undefined") return false;
   return sessionStorage.getItem(STORAGE_KEY) === "true";
 }
 
