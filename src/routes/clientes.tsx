@@ -41,12 +41,19 @@ function ClientesPage() {
     const id = ++idRef.current;
     setCarregando(true);
 
-    buscarClientes(t).then((res) => {
-      if (id === idRef.current) {
-        setResultados(res);
-        setCarregando(false);
-      }
-    });
+    buscarClientes(t)
+      .then((res) => {
+        if (id === idRef.current) {
+          setResultados(res);
+          setCarregando(false);
+        }
+      })
+      .catch(() => {
+        if (id === idRef.current) {
+          setResultados([]);
+          setCarregando(false);
+        }
+      });
   }, [termoDiferido]);
 
   const [selecionado, setSelecionado] = useState<Contrato | null>(null);

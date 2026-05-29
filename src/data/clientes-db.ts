@@ -19,6 +19,7 @@ async function getDB(): Promise<Database> {
     dbPromise = (async () => {
       const SQL = await initSqlJs({ locateFile: (file) => `/${file}` });
       const res = await fetch("/clientes.db");
+      if (!res.ok) throw new Error(`DB fetch failed: ${res.status}`);
       const buf = await res.arrayBuffer();
       return new SQL.Database(new Uint8Array(buf));
     })();
@@ -36,23 +37,27 @@ export async function buscarClientes(termo: string): Promise<Contrato[]> {
   const t = termo.trim();
   if (!t) return [];
 
-  const db = await getDB();
-  const termoNorm = `%${normalizar(t)}%`;
+  try {
+    const db = await getDB();
+    const termoNorm = `%${normalizar(t)}%`;
 
-  const stmt = db.prepare(`
-    SELECT id, categoria, cliente, cidade, ciclo, grupo, valor
-    FROM clientes
-    WHERE id LIKE ?
-       OR cliente_norm LIKE ?
-       OR cidade_norm LIKE ?
-    LIMIT 100
-  `);
+    const stmt = db.prepare(`
+      SELECT id, categoria, cliente, cidade, ciclo, grupo, valor
+      FROM clientes
+      WHERE id LIKE ?
+         OR cliente_norm LIKE ?
+         OR cidade_norm LIKE ?
+      LIMIT 100
+    `);
 
-  stmt.bind([`%${t}%`, termoNorm, termoNorm]);
-  const rows: Contrato[] = [];
-  while (stmt.step()) {
-    rows.push(stmt.getAsObject() as unknown as Contrato);
+    stmt.bind([`%${t}%`, termoNorm, termoNorm]);
+    const rows: Contrato[] = [];
+    while (stmt.step()) {
+      rows.push(stmt.getAsObject() as unknown as Contrato);
+    }
+    stmt.free();
+    return rows;
+  } catch {
+    return [];
   }
-  stmt.free();
-  return rows;
 }
