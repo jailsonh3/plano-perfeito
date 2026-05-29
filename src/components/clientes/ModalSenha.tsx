@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-const SENHA = import.meta.env.VITE_CLIENTES_SENHA ?? "infoweb2026";
+const SENHA = import.meta.env.VITE_CLIENTES_SENHA ?? "@Inf0w3b!2026#";
 const STORAGE_KEY = "clientes-auth";
 
 export function getAuthStatus(): boolean {
