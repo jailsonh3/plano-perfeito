@@ -13,8 +13,7 @@ cmds = ["npm ci --no-audit --no-fund || npm install --no-audit --no-fund"]
 cmds = ["npm run build"]
 
 [start]
-# Wrangler instalado localmente via devDependencies/npx — workerd resolvido corretamente
-cmd = "npx wrangler@4 dev --config dist/server/wrangler.json --ip 0.0.0.0 --port ${PORT:-3000} --no-show-interactive-dev-session"
+cmd = "chmod +x scripts/start.sh && ./scripts/start.sh"
 
 [variables]
 NODE_ENV = "production"
