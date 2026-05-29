@@ -1,24 +1,14 @@
-import Database from "better-sqlite3";
-import { mkdirSync, copyFileSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+export type Contrato = {
+  id: string;
+  categoria: string;
+  cliente: string;
+  cidade: string;
+  ciclo: number;
+  grupo: number;
+  valor: string;
+};
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(__dirname, "..");
-const DB_PATH = join(ROOT, "public", "clientes.db");
-
-// Ensure WASM files are available for sql.js in the browser
-const WASM_SRC = join(ROOT, "node_modules", "sql.js", "dist");
-const WASM_DST = join(ROOT, "public");
-for (const f of ["sql-wasm.wasm", "sql-wasm-browser.wasm", "sql-wasm-debug.wasm"]) {
-  try { copyFileSync(join(WASM_SRC, f), join(WASM_DST, f)); } catch {}
-}
-
-function normalizar(s) {
-  return s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
-}
-
-const clientes = [
+export const clientes: Contrato[] = [
   { id: "12211", categoria: "Contratos PF - Mensal", cliente: "FRANCISCA RIBEIRO DE SOUSA", cidade: "Parnaíba", ciclo: 21, grupo: 1, valor: "74,90" },
   { id: "141528", categoria: "Contrato INFOWEB", cliente: "FRANCISCA DAS CHAGAS LOPES DE SOUSA", cidade: "Parnaíba", ciclo: 21, grupo: 1, valor: "89,90" },
   { id: "18249", categoria: "Contratos PF - Mensal", cliente: "CESARIO RODRIGUES MIRANDA JUNIOR", cidade: "Luís Correia", ciclo: 21, grupo: 1, valor: "99,90" },
@@ -213,38 +203,3 @@ const clientes = [
   { id: "7754", categoria: "Contratos PF - Mensal", cliente: "LUCELIA DE SOUSA DOS SANTOS", cidade: "Parnaíba", ciclo: 30, grupo: 10, valor: "99,90" },
   { id: "959", categoria: "Contratos PF - Mensal", cliente: "Nathalia Karine Iancowich de Carvalho", cidade: "Parnaíba", ciclo: 30, grupo: 10, valor: "109,90" },
 ];
-
-mkdirSync(join(__dirname, "..", "public"), { recursive: true });
-const db = new Database(DB_PATH);
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS clientes (
-    id TEXT PRIMARY KEY,
-    categoria TEXT NOT NULL,
-    cliente TEXT NOT NULL,
-    cliente_norm TEXT NOT NULL,
-    cidade TEXT NOT NULL,
-    cidade_norm TEXT NOT NULL,
-    ciclo INTEGER NOT NULL,
-    grupo INTEGER NOT NULL,
-    valor TEXT NOT NULL
-  )
-`);
-db.exec(`CREATE INDEX IF NOT EXISTS idx_cliente_norm ON clientes(cliente_norm)`);
-db.exec(`CREATE INDEX IF NOT EXISTS idx_cidade_norm ON clientes(cidade_norm)`);
-db.exec(`CREATE INDEX IF NOT EXISTS idx_id ON clientes(id)`);
-
-const insert = db.prepare(
-  "INSERT OR REPLACE INTO clientes (id, categoria, cliente, cliente_norm, cidade, cidade_norm, ciclo, grupo, valor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-);
-
-const tx = db.transaction(() => {
-  for (const c of clientes) {
-    insert.run(c.id, c.categoria, c.cliente, normalizar(c.cliente), c.cidade, normalizar(c.cidade), c.ciclo, c.grupo, c.valor);
-  }
-});
-
-tx();
-
-console.log(`Gerado: ${DB_PATH} — ${clientes.length} registros inseridos.`);
-db.close();

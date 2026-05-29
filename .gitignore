@@ -16,10 +16,6 @@ dist-ssr
 .nitro
 *.local
 
-# Generated assets
-public/clientes.db
-public/sql-wasm*.wasm
-
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
