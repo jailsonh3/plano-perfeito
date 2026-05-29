@@ -1,10 +1,18 @@
 import Database from "better-sqlite3";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, copyFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DB_PATH = join(__dirname, "..", "public", "clientes.db");
+const ROOT = join(__dirname, "..");
+const DB_PATH = join(ROOT, "public", "clientes.db");
+
+// Ensure WASM files are available for sql.js in the browser
+const WASM_SRC = join(ROOT, "node_modules", "sql.js", "dist");
+const WASM_DST = join(ROOT, "public");
+for (const f of ["sql-wasm.wasm", "sql-wasm-browser.wasm", "sql-wasm-debug.wasm"]) {
+  try { copyFileSync(join(WASM_SRC, f), join(WASM_DST, f)); } catch {}
+}
 
 function normalizar(s) {
   return s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");

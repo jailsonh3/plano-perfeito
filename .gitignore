@@ -18,7 +18,7 @@ dist-ssr
 
 # Generated assets
 public/clientes.db
-public/sql-wasm.wasm
+public/sql-wasm*.wasm
 
 # Wrangler / Cloudflare
 .wrangler/
