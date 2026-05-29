@@ -3,7 +3,7 @@
 # ============================================
 # Stage 1 — Build
 # ============================================
-FROM node:20-bookworm-slim AS builder
+FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
@@ -17,10 +17,14 @@ RUN npm run build
 # ============================================
 # Stage 2 — Runtime (Wrangler local — workerd via node_modules)
 # ============================================
-FROM node:20-bookworm-slim AS runner
+FROM node:22-bookworm-slim AS runner
 
 LABEL org.opencontainers.image.title="telecom-calc" \
-      org.opencontainers.image.description="Calculadora de proporcionais Telecom"
+      org.opencontainers.image.description="Calculadora de proporcionais Telecom" \
+      org.opencontainers.image.version="1.0.0" \
+      org.opencontainers.image.url="https://github.com/yourusername/fin-tool" \
+      org.opencontainers.image.source="https://github.com/yourusername/fin-tool" \
+      org.opencontainers.image.vendor="Telecom Calc"
 
 WORKDIR /app
 

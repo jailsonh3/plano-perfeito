@@ -1,10 +1,10 @@
 # Nixpacks configuration for Coolify deployment
-# TanStack Start app with Cloudflare Worker SSR runtime (Wrangler)
+# TanStack Start app (static SPA served via Node.js)
 
 providers = ["node"]
 
 [phases.setup]
-nixPkgs = ["nodejs_20", "npm-9_x"]
+nixPkgs = ["nodejs_22", "npm-10_x"]
 
 [phases.install]
 cmds = ["npm ci --no-audit --no-fund || npm install --no-audit --no-fund"]
