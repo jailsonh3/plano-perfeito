@@ -6,6 +6,7 @@ import { BuscaCliente } from "@/components/clientes/BuscaCliente";
 import { ClienteCard } from "@/components/clientes/ClienteCard";
 import { ClienteDetalhes } from "@/components/clientes/ClienteDetalhes";
 import { baseDadosContratos, type Contrato } from "@/data/clientes-db";
+import { Header } from "@/components/Header";
 
 export const Route = createFileRoute("/clientes")({
   head: () => ({
@@ -50,68 +51,71 @@ function ClientesPage() {
   const temBusca = termoDiferido.trim().length > 0;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="mb-6 flex items-center gap-3">
-        <div
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground"
-          style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-glow)" }}
-        >
-          <Users className="h-5 w-5" />
+    <div className="min-h-screen">
+      <Header />
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mb-6 flex items-center gap-3">
+          <div
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground"
+            style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-glow)" }}
+          >
+            <Users className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-semibold leading-tight">Clientes</h1>
+            <p className="text-xs text-muted-foreground">
+              Pesquise por ID ou nome do cliente
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-semibold leading-tight">Clientes</h1>
-          <p className="text-xs text-muted-foreground">
-            Pesquise por ID ou nome do cliente
-          </p>
+
+        <BuscaCliente value={termo} onChange={setTermo} />
+
+        <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+          {temBusca && !carregando ? (
+            <span>
+              {resultados.length}{" "}
+              {resultados.length === 1 ? "cliente encontrado" : "clientes encontrados"}
+              {resultados.length > MAX_RESULTADOS && ` (exibindo ${MAX_RESULTADOS})`}
+            </span>
+          ) : (
+            <span>&nbsp;</span>
+          )}
         </div>
-      </div>
 
-      <BuscaCliente value={termo} onChange={setTermo} />
+        <div className="mt-4">
+          {!temBusca ? (
+            <div className="rounded-xl border border-dashed border-border/70 bg-card/40 p-10 text-center text-sm text-muted-foreground">
+              Digite um ID ou nome para começar a busca.
+            </div>
+          ) : carregando ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-28 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : resultados.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border/70 bg-card/40 p-10 text-center text-sm text-muted-foreground">
+              Nenhum cliente encontrado
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {visiveis.map((c) => (
+                <ClienteCard
+                  key={c.id}
+                  cliente={c}
+                  onClick={() => {
+                    setSelecionado(c);
+                    setAberto(true);
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
 
-      <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-        {temBusca && !carregando ? (
-          <span>
-            {resultados.length}{" "}
-            {resultados.length === 1 ? "cliente encontrado" : "clientes encontrados"}
-            {resultados.length > MAX_RESULTADOS && ` (exibindo ${MAX_RESULTADOS})`}
-          </span>
-        ) : (
-          <span>&nbsp;</span>
-        )}
-      </div>
-
-      <div className="mt-4">
-        {!temBusca ? (
-          <div className="rounded-xl border border-dashed border-border/70 bg-card/40 p-10 text-center text-sm text-muted-foreground">
-            Digite um ID ou nome para começar a busca.
-          </div>
-        ) : carregando ? (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-28 w-full rounded-xl" />
-            ))}
-          </div>
-        ) : resultados.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border/70 bg-card/40 p-10 text-center text-sm text-muted-foreground">
-            Nenhum cliente encontrado
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {visiveis.map((c) => (
-              <ClienteCard
-                key={c.id}
-                cliente={c}
-                onClick={() => {
-                  setSelecionado(c);
-                  setAberto(true);
-                }}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <ClienteDetalhes cliente={selecionado} open={aberto} onOpenChange={setAberto} />
+        <ClienteDetalhes cliente={selecionado} open={aberto} onOpenChange={setAberto} />
+      </main>
     </div>
   );
 }
