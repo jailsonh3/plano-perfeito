@@ -40,10 +40,7 @@ COPY --from=builder /app/dist ./dist
 RUN echo '{"name":"runner","private":true}' > package.json \
  && npm install wrangler@4 --no-audit --no-fund --save-exact
 
-EXPOSE 80
-
-HEALTHCHECK --interval=30s --timeout=10s --start-period=45s --retries=5 \
-  CMD wget -q --spider http://127.0.0.1:80/ || exit 1
-
 # Sobe o Worker servindo o app (SSR + assets estáticos)
-CMD ["sh", "-c", "npx wrangler dev --config dist/server/wrangler.json --ip 0.0.0.0 --port ${PORT:-80} --no-show-interactive-dev-session"]
+COPY scripts/start.sh ./start.sh
+RUN chmod +x ./start.sh
+CMD ["./start.sh"]
