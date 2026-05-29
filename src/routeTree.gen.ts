@@ -14,6 +14,7 @@ import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as MultaRouteImport } from './routes/multa'
 import { Route as ClientesRouteImport } from './routes/clientes'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiClientesRouteImport } from './routes/api/clientes'
 
 const VencimentoRoute = VencimentoRouteImport.update({
   id: '/vencimento',
@@ -40,6 +41,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiClientesRoute = ApiClientesRouteImport.update({
+  id: '/api/clientes',
+  path: '/api/clientes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/multa': typeof MultaRoute
   '/sobre': typeof SobreRoute
   '/vencimento': typeof VencimentoRoute
+  '/api/clientes': typeof ApiClientesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/multa': typeof MultaRoute
   '/sobre': typeof SobreRoute
   '/vencimento': typeof VencimentoRoute
+  '/api/clientes': typeof ApiClientesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +70,27 @@ export interface FileRoutesById {
   '/multa': typeof MultaRoute
   '/sobre': typeof SobreRoute
   '/vencimento': typeof VencimentoRoute
+  '/api/clientes': typeof ApiClientesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/clientes' | '/multa' | '/sobre' | '/vencimento'
+  fullPaths:
+    | '/'
+    | '/clientes'
+    | '/multa'
+    | '/sobre'
+    | '/vencimento'
+    | '/api/clientes'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/clientes' | '/multa' | '/sobre' | '/vencimento'
-  id: '__root__' | '/' | '/clientes' | '/multa' | '/sobre' | '/vencimento'
+  to: '/' | '/clientes' | '/multa' | '/sobre' | '/vencimento' | '/api/clientes'
+  id:
+    | '__root__'
+    | '/'
+    | '/clientes'
+    | '/multa'
+    | '/sobre'
+    | '/vencimento'
+    | '/api/clientes'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +99,7 @@ export interface RootRouteChildren {
   MultaRoute: typeof MultaRoute
   SobreRoute: typeof SobreRoute
   VencimentoRoute: typeof VencimentoRoute
+  ApiClientesRoute: typeof ApiClientesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +139,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/clientes': {
+      id: '/api/clientes'
+      path: '/api/clientes'
+      fullPath: '/api/clientes'
+      preLoaderRoute: typeof ApiClientesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +155,7 @@ const rootRouteChildren: RootRouteChildren = {
   MultaRoute: MultaRoute,
   SobreRoute: SobreRoute,
   VencimentoRoute: VencimentoRoute,
+  ApiClientesRoute: ApiClientesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
