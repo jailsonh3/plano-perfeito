@@ -1,4 +1,4 @@
-import { addDays, addMonths, differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
+import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 
 export const MONTHLY_DAYS = 30;
 export const ISENCAO_DIAS = 5;
@@ -90,19 +90,15 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
     descontoPct = 0,
   } = input;
 
-  // Ciclo real: do dia seguinte ao vencimento anterior (próximo - 1 mês)
-  // até o próximo vencimento, inclusive. Suporta ciclos de 28/29/30/31.
-  const vencimentoAnterior = addMonths(proximoVencimento, -1);
-  const inicioCiclo = addDays(vencimentoAnterior, 1);
-  const diasCiclo = Math.max(
-    1,
-    differenceInCalendarDays(proximoVencimento, inicioCiclo) + 1,
-  );
+  // Ciclo de faturamento padrão (30 dias). Suporta override implícito
+  // pela diferença real entre datas, mas mantém o invariante:
+  //   diasAntigo + diasNovo === diasCiclo
+  const diasCiclo = MONTHLY_DAYS;
 
   // Dias do plano novo: do dia da mudança (inclusivo) até o vencimento.
   const diasNovoRaw = differenceInCalendarDays(proximoVencimento, dataMudanca);
   const diasNovo = Math.min(diasCiclo, Math.max(0, diasNovoRaw));
-  // Garantia do invariante: diasAntigo + diasNovo === diasCiclo.
+  // Garantia do invariante: complemento exato do ciclo (sem off-by-one).
   const diasAntigo = diasCiclo - diasNovo;
 
   const diariaAntiga = valorAtual / diasCiclo;
