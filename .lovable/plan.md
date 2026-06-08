@@ -1,42 +1,73 @@
-## Objetivo
-Adicionar uma nova página **Clientes** ao projeto para buscar clientes antigos por ID ou nome, usando uma base de dados local.
+## Problema
 
-## Adaptações ao stack do projeto
-O projeto é TanStack Start + TypeScript + Tailwind + shadcn/ui (não CRA/React puro). Vou seguir as convenções existentes em vez do esqueleto `/pages/*.jsx` sugerido:
+Em `src/lib/calc.ts`, `calcularProporcional` usa:
 
-- Rota nova em `src/routes/clientes.tsx` (TanStack file-based routing) — equivalente a `ClientesAntigos.jsx`.
-- Componentes em `src/components/clientes/` (`BuscaCliente.tsx`, `ClienteCard.tsx`, `ClienteDetalhes.tsx`).
-- Base de dados em `src/data/clientes-db.ts` (TypeScript, exportando `baseDadosContratos` com o tipo `Contrato`). Inicialmente com os 2 registros de exemplo do prompt — o usuário poderá colar a base completa depois.
-- Link no `Header` (`src/components/Header.tsx`) com ícone `Users`.
+1. `MONTHLY_DAYS = 30` fixo como tamanho do ciclo.
+2. `diffDiasComerciais` que **descarta todo dia 31** do calendário.
+3. Cálculo independente de `diasNovo` e `diasAntigo`, sem fechar o ciclo.
 
-## Funcionalidades
-1. **Busca dinâmica** com `useState` + `useMemo`, debounce de 200ms via `useDeferredValue`.
-   - Match por `id.includes(termo)` OU `cliente` normalizado (lowercase + remoção de acentos via `String.normalize("NFD").replace(/\p{Diacritic}/gu, "")`) `.includes(termo normalizado)`.
-2. **Input** com `Search` icon, `autoFocus`, botão **limpar** (`X`) quando há texto.
-3. **Lista de resultados** em grid responsivo de cards (`ClienteCard`) mostrando nome, ID, categoria, cidade, ciclo, grupo, valor — com ícones Lucide (`User`, `Hash`, `Tag`, `MapPin`, `RefreshCw`, `Users`, `DollarSign`).
-4. **Estados**:
-   - Sem termo: hint para começar a digitar.
-   - Carregando (enquanto `deferredValue !== value`): skeletons (`@/components/ui/skeleton`).
-   - Sem resultados: mensagem "Nenhum cliente encontrado".
-   - Com resultados: contagem "N clientes encontrados".
-5. **Detalhes**: clique no card abre `Sheet` (drawer lateral do shadcn) com todos os campos formatados e botão fechar.
-6. **Performance**: limitar render a 100 primeiros resultados (com aviso se houver mais), `useMemo` para filtragem.
+No exemplo 08/06→25/06 (ciclo 26/05→25/06), o `diffDiasComerciais` remove o 31/05 do plano antigo, resultando em 12 + 17 = 29 dias. Em meses com 31 dias, fevereiro, ou ciclos de 28/29/31, o erro se repete.
 
-## Design
-- Usa tokens semânticos do `src/styles.css` (sem cores hardcoded).
-- Cards com `bg-card`, `border-border`, hover sutil, `rounded-xl`, transição suave.
-- Valor formatado em destaque com cor `primary`.
-- Layout responsivo: 1 coluna mobile, 2 colunas md, 3 colunas lg.
+## Correção
 
-## Arquivos
-- **Novo** `src/data/clientes-db.ts` — exporta `baseDadosContratos: Contrato[]` e `type Contrato`.
-- **Novo** `src/routes/clientes.tsx` — rota `/clientes` com `head()` (title/description) e composição dos componentes.
-- **Novo** `src/components/clientes/BuscaCliente.tsx` — input controlado + botão limpar.
-- **Novo** `src/components/clientes/ClienteCard.tsx` — card de resultado.
-- **Novo** `src/components/clientes/ClienteDetalhes.tsx` — `Sheet` com detalhes.
-- **Editado** `src/components/Header.tsx` — adiciona item "Clientes" (`Users` icon → `/clientes`).
-- `src/routeTree.gen.ts` é regenerado automaticamente.
+Reescrever a parte de contagem de dias do `calcularProporcional` para:
 
-## Fora de escopo
-- Carregar uma base completa de clientes — começo com os 2 exemplos; o usuário substitui depois colando o array real.
-- Persistência, edição, autenticação.
+1. **Calcular o ciclo real** (`diasCiclo`) a partir das datas de vencimento, suportando 28/29/30/31:
+   - `inicioCiclo = proximoVencimento - 1 mês` (usando `addMonths(proxVenc, -1)` de date-fns, que respeita fim de mês).
+   - `diasCiclo = differenceInCalendarDays(proximoVencimento, inicioCiclo)`.
+
+2. **Calcular `diasNovo` com contagem inclusiva correta** (do dia da mudança, inclusive, até o vencimento):
+   - `diasNovo = differenceInCalendarDays(proximoVencimento, dataMudanca)` (mantém regra atual: o dia da mudança já conta como primeiro dia do novo plano).
+   - Clamp em `[0, diasCiclo]`.
+
+3. **Derivar `diasAntigo` por complemento** para garantir o invariante:
+   - `diasAntigo = diasCiclo - diasNovo`.
+   - Isso elimina off-by-one e zera o erro de dia 31.
+
+4. **Diárias passam a usar o ciclo real**:
+   - `diariaAntiga = valorAtual / diasCiclo`.
+   - `diariaNova = valorNovo / diasCiclo`.
+   - Assim `diasAntigo*diariaAntiga + diasNovo*diariaNova` nunca passa do valor cheio do mês.
+
+5. **Dias adicionais (mudança de vencimento)** continuam via `differenceInCalendarDays(novoVencimento, proximoVencimento)` (sem pular dia 31).
+
+6. **Boleto em aberto**: mantém regra atual (cobra integral) + soma proporcional da mudança no mesmo subtotal, já coberto pelo fluxo existente — apenas validado pelos testes novos.
+
+7. **Arredondamento financeiro**: arredondar `valorAntigoCobrar`, `valorNovoCobrar`, `valorAdicional`, `valorBoleto` para 2 casas e ajustar 1 centavo no maior componente se o `total` divergir do esperado, evitando "perda" de R$ 0,01.
+
+## Testes
+
+Adicionar `src/lib/calc.test.ts` cobrindo:
+
+- Mudança no início do ciclo (1º dia).
+- Mudança no meio (cenário do bug: 08/06→25/06, espera 13 + 17 = 30, R$ 43,29 + R$ 84,94).
+- Mudança no último dia.
+- Fevereiro (28 e 29 dias — ano bissexto).
+- Meses com 31 dias (ciclo 25/05→25/06 = 31 dias).
+- Boleto em aberto ligado e desligado.
+- Pré-pago (complemento) e pós-pago.
+
+Rodar com `bunx vitest run src/lib/calc.test.ts`.
+
+## Arquivos afetados
+
+- `src/lib/calc.ts` — reescrever bloco de contagem de dias e diárias dentro de `calcularProporcional`; manter assinatura pública.
+- `src/lib/calc.test.ts` — novo arquivo de testes.
+- Nenhuma mudança em UI (`src/routes/index.tsx`); os campos exibidos já vêm do resultado.
+
+## Detalhes técnicos
+
+```ts
+import { addMonths, differenceInCalendarDays } from "date-fns";
+
+const inicioCiclo = addMonths(proximoVencimento, -1);
+const diasCiclo = Math.max(1, differenceInCalendarDays(proximoVencimento, inicioCiclo));
+const diasNovoRaw = differenceInCalendarDays(proximoVencimento, dataMudanca);
+const diasNovo = Math.min(diasCiclo, Math.max(0, diasNovoRaw));
+const diasAntigo = diasCiclo - diasNovo;
+
+const diariaAntiga = valorAtual / diasCiclo;
+const diariaNova   = valorNovo  / diasCiclo;
+```
+
+`diffDiasComerciais` permanece exportado (usado em `calcularMultaAvancada`), mas não é mais usado no proporcional.
