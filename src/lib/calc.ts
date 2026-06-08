@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
+import { addMonths, differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 
 export const MONTHLY_DAYS = 30;
 export const ISENCAO_DIAS = 5;
@@ -89,16 +89,23 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
     boletoEmAberto = false,
     descontoPct = 0,
   } = input;
-  const diariaAntiga = valorAtual / MONTHLY_DAYS;
-  const diariaNova = valorNovo / MONTHLY_DAYS;
 
-  // Dias restantes do ciclo do plano novo (do dia da mudança até o vencimento)
-  const diasNovo = diffDiasComerciais(dataMudanca, proximoVencimento);
+  // Ciclo real: do vencimento anterior (próximo - 1 mês) até o próximo vencimento.
+  // Usa addMonths para respeitar fim de mês (28/29/30/31).
+  const inicioCiclo = addMonths(proximoVencimento, -1);
+  const diasCiclo = Math.max(
+    1,
+    differenceInCalendarDays(proximoVencimento, inicioCiclo),
+  );
 
-  // Dias já consumidos do ciclo antigo: assume ciclo de 30 dias terminando no vencimento
-  const inicioCiclo = new Date(proximoVencimento);
-  inicioCiclo.setDate(inicioCiclo.getDate() - MONTHLY_DAYS);
-  const diasAntigo = diffDiasComerciais(inicioCiclo, dataMudanca);
+  // Dias do plano novo: do dia da mudança (inclusivo) até o vencimento.
+  const diasNovoRaw = differenceInCalendarDays(proximoVencimento, dataMudanca);
+  const diasNovo = Math.min(diasCiclo, Math.max(0, diasNovoRaw));
+  // Garantia do invariante: diasAntigo + diasNovo === diasCiclo.
+  const diasAntigo = diasCiclo - diasNovo;
+
+  const diariaAntiga = valorAtual / diasCiclo;
+  const diariaNova = valorNovo / diasCiclo;
 
   const isencao = diasNovo < ISENCAO_DIAS;
   const valorNovoCobrar = isencao ? 0 : diasNovo * diariaNova;
@@ -109,7 +116,10 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
   let diasAdicionais = 0;
   let valorAdicional = 0;
   if (input.alterarVencimento && input.novoVencimento) {
-    diasAdicionais = diffDiasComerciais(proximoVencimento, input.novoVencimento);
+    diasAdicionais = Math.max(
+      0,
+      differenceInCalendarDays(input.novoVencimento, proximoVencimento),
+    );
     const isencaoAdicional = diasAdicionais > 0 && diasAdicionais < ISENCAO_DIAS;
     valorAdicional = isencaoAdicional ? 0 : diasAdicionais * diariaNova;
   }
