@@ -67,7 +67,7 @@ const diasNovo = Math.min(diasCiclo, Math.max(0, diasNovoRaw));
 const diasAntigo = diasCiclo - diasNovo;
 
 const diariaAntiga = valorAtual / diasCiclo;
-const diariaNova   = valorNovo  / diasCiclo;
+const diariaNova = valorNovo / diasCiclo;
 ```
 
 `diffDiasComerciais` permanece exportado (usado em `calcularMultaAvancada`), mas não é mais usado no proporcional.

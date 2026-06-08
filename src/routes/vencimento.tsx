@@ -22,7 +22,13 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { diffDiasComerciais, formatBRL, ISENCAO_DIAS, MONTHLY_DAYS, type ClienteTipo } from "@/lib/calc";
+import {
+  diffDiasComerciais,
+  formatBRL,
+  ISENCAO_DIAS,
+  MONTHLY_DAYS,
+  type ClienteTipo,
+} from "@/lib/calc";
 
 export const Route = createFileRoute("/vencimento")({
   head: () => ({
@@ -53,8 +59,7 @@ function VencimentoPage() {
   const [descontoPct, setDescontoPct] = React.useState<number>(0);
 
   const diaria = mensalidade / MONTHLY_DAYS;
-  const diasAdicionais =
-    vencAtual && novoVenc ? diffDiasComerciais(vencAtual, novoVenc) : 0;
+  const diasAdicionais = vencAtual && novoVenc ? diffDiasComerciais(vencAtual, novoVenc) : 0;
   const isencaoAplicada = diasAdicionais > 0 && diasAdicionais < ISENCAO_DIAS;
   const proporcional = isencaoAplicada ? 0 : diasAdicionais * diaria;
   const valorBoleto = boletoAberto ? mensalidade : 0;
@@ -193,8 +198,8 @@ function VencimentoPage() {
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                A nova data deve ser <strong>posterior</strong> ao vencimento atual. Os dias
-                entre as duas datas são cobrados pela diária do plano.
+                A nova data deve ser <strong>posterior</strong> ao vencimento atual. Os dias entre
+                as duas datas são cobrados pela diária do plano.
               </p>
 
               <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">

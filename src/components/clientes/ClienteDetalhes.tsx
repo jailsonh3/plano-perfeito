@@ -32,9 +32,7 @@ function Row({
         <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
           {label}
         </div>
-        <div className="mt-0.5 break-words text-sm font-medium text-foreground">
-          {value}
-        </div>
+        <div className="mt-0.5 break-words text-sm font-medium text-foreground">{value}</div>
       </div>
     </div>
   );
@@ -46,9 +44,7 @@ export function ClienteDetalhes({ cliente, open, onOpenChange }: Props) {
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Detalhes do cliente</SheetTitle>
-          <SheetDescription>
-            Informações completas do contrato selecionado.
-          </SheetDescription>
+          <SheetDescription>Informações completas do contrato selecionado.</SheetDescription>
         </SheetHeader>
 
         {cliente && (
@@ -58,9 +54,7 @@ export function ClienteDetalhes({ cliente, open, onOpenChange }: Props) {
               style={{ background: "var(--gradient-primary)" }}
             >
               <div className="text-xs opacity-80">Cliente</div>
-              <div className="mt-1 text-lg font-semibold leading-tight">
-                {cliente.cliente}
-              </div>
+              <div className="mt-1 text-lg font-semibold leading-tight">{cliente.cliente}</div>
               <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-0.5 text-xs">
                 <Hash className="h-3 w-3" />
                 {cliente.id}

@@ -15,7 +15,7 @@ COPY . .
 RUN npm run build
 
 # ============================================
-# Stage 2 — Runtime (Wrangler local — workerd via node_modules)
+# Stage 2 — Runtime (Node.js server via Nitro)
 # ============================================
 FROM node:22-bookworm-slim AS runner
 
@@ -33,18 +33,13 @@ ENV NODE_ENV=production \
     TZ=America/Sao_Paulo
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates wget \
- && rm -rf /var/lib/apt/lists/*
+  && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 
-# Copia o build (client + server worker + wrangler.json gerado)
+# Copia o build (client + server)
 COPY --from=builder /app/dist ./dist
 
-# Instala Wrangler LOCALMENTE (não global) para que o binário workerd
-# em node_modules/@cloudflare/workerd-linux-64/bin/workerd seja resolvido
-RUN echo '{"name":"runner","private":true}' > package.json \
- && npm install wrangler@4 --no-audit --no-fund --save-exact
-
-# Sobe o Worker servindo o app (SSR + assets estáticos)
+# Sobe o servidor Node.js
 COPY scripts/start.sh ./start.sh
 RUN chmod +x ./start.sh
 CMD ["./start.sh"]

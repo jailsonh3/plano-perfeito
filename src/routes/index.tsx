@@ -22,11 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import {
-  calcularProporcional,
-  formatBRL,
-  type ClienteTipo,
-} from "@/lib/calc";
+import { calcularProporcional, formatBRL, type ClienteTipo } from "@/lib/calc";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -60,8 +56,7 @@ function ProporcionalPage() {
   const [descontoPct, setDescontoPct] = React.useState<number>(0);
 
   const podeCalcular =
-    valorAtual > 0 && valorNovo > 0 && dataMudanca && proxVenc &&
-    (!alterarVenc || novoVenc);
+    valorAtual > 0 && valorNovo > 0 && dataMudanca && proxVenc && (!alterarVenc || novoVenc);
 
   const resultado = React.useMemo(() => {
     if (!podeCalcular) return null;
@@ -72,7 +67,7 @@ function ProporcionalPage() {
       dataMudanca: dataMudanca!,
       proximoVencimento: proxVenc!,
       alterarVencimento: alterarVenc,
-      novoVencimento: alterarVenc ? novoVenc ?? null : null,
+      novoVencimento: alterarVenc ? (novoVenc ?? null) : null,
       boletoEmAberto: boletoAberto,
       descontoPct: temDesconto ? descontoPct : 0,
     });
@@ -301,9 +296,7 @@ function ProporcionalPage() {
             <Card
               className={cn("border-border/60 overflow-hidden")}
               style={{
-                background: resultado
-                  ? "var(--gradient-primary)"
-                  : undefined,
+                background: resultado ? "var(--gradient-primary)" : undefined,
                 boxShadow: resultado ? "var(--shadow-glow)" : "var(--shadow-card)",
               }}
             >
@@ -471,10 +464,7 @@ function ModeCard({
       }
     >
       <div className="flex items-center gap-2">
-        <span
-          className="h-2.5 w-2.5 rounded-full"
-          style={{ background: `var(--${color})` }}
-        />
+        <span className="h-2.5 w-2.5 rounded-full" style={{ background: `var(--${color})` }} />
         <div className="text-sm font-semibold">{title}</div>
       </div>
       <div className="mt-1 text-xs text-muted-foreground">{subtitle}</div>
@@ -502,11 +492,7 @@ function BreakdownCard({
         <div className="mt-1 text-sm font-medium">{days} dias</div>
         {showAmount && (
           <div className="mt-2 text-base font-semibold text-foreground">
-            {isento ? (
-              <span className="text-success">Isento</span>
-            ) : (
-              formatBRL(amount)
-            )}
+            {isento ? <span className="text-success">Isento</span> : formatBRL(amount)}
           </div>
         )}
       </CardContent>

@@ -75,9 +75,7 @@ function ClientesPage() {
           </div>
           <div>
             <h1 className="text-xl font-semibold leading-tight">Clientes</h1>
-            <p className="text-xs text-muted-foreground">
-              Pesquise por ID ou nome do cliente
-            </p>
+            <p className="text-xs text-muted-foreground">Pesquise por ID ou nome do cliente</p>
           </div>
         </div>
 

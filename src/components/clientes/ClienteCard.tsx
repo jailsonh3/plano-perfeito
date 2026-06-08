@@ -19,9 +19,7 @@ export function ClienteCard({ cliente, onClick }: Props) {
             <User className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold leading-tight">
-              {cliente.cliente}
-            </h3>
+            <h3 className="truncate text-sm font-semibold leading-tight">{cliente.cliente}</h3>
             <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
               <Hash className="h-3 w-3" />
               {cliente.id}

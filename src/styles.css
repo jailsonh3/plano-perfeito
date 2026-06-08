@@ -93,11 +93,18 @@
   * {
     border-color: var(--color-border);
   }
-  html, body {
+  html,
+  body {
     background: var(--gradient-bg);
     background-attachment: fixed;
     color: var(--color-foreground);
     min-height: 100vh;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Inter", "Segoe UI", sans-serif;
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      "Inter",
+      "Segoe UI",
+      sans-serif;
   }
 }

@@ -39,12 +39,14 @@ npm run preview
 ## 📦 Deploy
 
 ### Cloudflare Workers (Recomendado)
+
 ```bash
 # Deploy para Cloudflare
 npx wrangler deploy
 ```
 
 ### Docker
+
 ```bash
 # Build local
 docker build -t telecom-calc .
@@ -54,6 +56,7 @@ docker-compose up -d
 ```
 
 ### Coolify (via GitHub)
+
 1. Conectar repositório ao Coolify
 2. Configurar variáveis de ambiente
 3. Usar `Dockerfile` ou `nixpacks.toml`

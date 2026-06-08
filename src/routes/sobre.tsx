@@ -35,8 +35,8 @@ function SobrePage() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               <p>
-                Todos os cálculos diários consideram <strong className="text-foreground">30
-                dias</strong> por mês.
+                Todos os cálculos diários consideram{" "}
+                <strong className="text-foreground">30 dias</strong> por mês.
               </p>
               <Code>diária = valor_mensal ÷ 30</Code>
             </CardContent>
@@ -68,9 +68,9 @@ function SobrePage() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               <p>
-                Se os dias de uso no novo plano forem <strong className="text-foreground">menores
-                que 5</strong>, o valor proporcional do novo plano é{" "}
-                <strong className="text-foreground">R$ 0,00</strong>.
+                Se os dias de uso no novo plano forem{" "}
+                <strong className="text-foreground">menores que 5</strong>, o valor proporcional do
+                novo plano é <strong className="text-foreground">R$ 0,00</strong>.
               </p>
               <p>A partir do 5º dia, cobra integral por cada dia.</p>
             </CardContent>
@@ -82,9 +82,7 @@ function SobrePage() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               <Code>multa = mensalidade × meses_restantes × 0,30</Code>
-              <p>
-                Sempre conferir se houve renovação automática por upgrade/downgrade recente.
-              </p>
+              <p>Sempre conferir se houve renovação automática por upgrade/downgrade recente.</p>
             </CardContent>
           </Card>
         </div>

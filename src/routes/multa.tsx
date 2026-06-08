@@ -102,12 +102,11 @@ function MultaPage() {
         mensalidade,
         fidelidadeMeses: fidelidade,
         dataInstalacao: dataInst ?? null,
-        mesesPausados:
-          temSuspensao && dadosAtuais.modo === "meses" ? dadosAtuais.mesesPausados : 0,
+        mesesPausados: temSuspensao && dadosAtuais.modo === "meses" ? dadosAtuais.mesesPausados : 0,
         suspensaoInicio:
-          temSuspensao && dadosAtuais.modo === "datas" ? dadosAtuais.inicio ?? null : null,
+          temSuspensao && dadosAtuais.modo === "datas" ? (dadosAtuais.inicio ?? null) : null,
         suspensaoFim:
-          temSuspensao && dadosAtuais.modo === "datas" ? dadosAtuais.fim ?? null : null,
+          temSuspensao && dadosAtuais.modo === "datas" ? (dadosAtuais.fim ?? null) : null,
         tipoSuspensao,
         valorEmAberto,
       }),
@@ -129,9 +128,7 @@ function MultaPage() {
       `Instalação/Renovação: ${dataInst ? format(dataInst, "dd/MM/yyyy", { locale: ptBR }) : "-"} • Fidelidade ${fidelidade} meses`,
       `Tempo de contrato: ${result.tempoContratoMeses} meses`,
       ...(tipoSuspensao !== "nenhuma"
-        ? [
-            `Tempo pausado: ${result.mesesPausados} meses (${tipoSuspensaoLabel[tipoSuspensao]})`,
-          ]
+        ? [`Tempo pausado: ${result.mesesPausados} meses (${tipoSuspensaoLabel[tipoSuspensao]})`]
         : []),
       `Tempo restante de fidelidade: ${result.mesesRestantesFidelidade} meses`,
       "",
@@ -207,8 +204,8 @@ function MultaPage() {
           <div className="flex gap-3 rounded-xl border border-border/60 bg-secondary/40 p-4 text-sm text-muted-foreground">
             <Info className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
-              Juros e mora são calculados <strong>somente pelo financeiro</strong>. Esta
-              calculadora considera apenas multa proporcional + mensalidades em aberto informadas.
+              Juros e mora são calculados <strong>somente pelo financeiro</strong>. Esta calculadora
+              considera apenas multa proporcional + mensalidades em aberto informadas.
             </div>
           </div>
         </div>
@@ -254,7 +251,6 @@ function MultaPage() {
                   ))}
                 </div>
               </div>
-
             </CardContent>
           </Card>
 
@@ -314,7 +310,8 @@ function MultaPage() {
                   </div>
                 )}
 
-                {temSuspensao && (dadosAtuais.modo === "meses" ? (
+                {temSuspensao &&
+                  (dadosAtuais.modo === "meses" ? (
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium text-muted-foreground">
                         Meses pausados
@@ -331,9 +328,7 @@ function MultaPage() {
                   ) : (
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-medium text-muted-foreground">
-                          Início
-                        </Label>
+                        <Label className="text-xs font-medium text-muted-foreground">Início</Label>
                         <DateField
                           value={dadosAtuais.inicio}
                           onChange={(d) => patchDados({ inicio: d })}
@@ -349,113 +344,113 @@ function MultaPage() {
                     </div>
                   ))}
 
-                  <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">
-                    <div>
-                      <Label htmlFor="fatura-gerada" className="text-sm">
-                        Existe fatura já gerada?
-                      </Label>
-                      <p className="text-xs text-muted-foreground">
-                        {tipoSuspensao === "inadimplencia"
-                          ? "Inadimplência exige listar as faturas em aberto."
-                          : tipoSuspensao === "temporaria"
-                            ? "Ative para listar faturas pendentes deste período."
-                            : "Ative para listar faturas já geradas em sistema."}
-                      </p>
-                    </div>
-                    <Switch
-                      id="fatura-gerada"
-                      checked={dadosAtuais.faturaGerada}
-                      onCheckedChange={(v) => patchDados({ faturaGerada: v })}
-                    />
+                <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/40 px-3 py-2.5">
+                  <div>
+                    <Label htmlFor="fatura-gerada" className="text-sm">
+                      Existe fatura já gerada?
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      {tipoSuspensao === "inadimplencia"
+                        ? "Inadimplência exige listar as faturas em aberto."
+                        : tipoSuspensao === "temporaria"
+                          ? "Ative para listar faturas pendentes deste período."
+                          : "Ative para listar faturas já geradas em sistema."}
+                    </p>
                   </div>
+                  <Switch
+                    id="fatura-gerada"
+                    checked={dadosAtuais.faturaGerada}
+                    onCheckedChange={(v) => patchDados({ faturaGerada: v })}
+                  />
+                </div>
 
-                  {dadosAtuais.faturaGerada && (
-                    <div className="space-y-3 rounded-lg border border-border/60 bg-card/40 p-3">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-xs font-medium text-muted-foreground">
-                          Faturas pendentes
-                        </Label>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={addFatura}
-                          className="h-7 px-2 text-xs"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Adicionar
-                        </Button>
-                      </div>
-
-                      {faturasAtuais.length === 0 && (
-                        <p className="text-[11px] text-muted-foreground">
-                          Nenhuma fatura adicionada. Clique em “Adicionar” para informar cada
-                          pendência.
-                        </p>
-                      )}
-
-                      {faturasAtuais.map((f) => (
-                        <div
-                          key={f.id}
-                          className="space-y-2 rounded-md border border-border/60 bg-background/60 p-2.5"
-                        >
-                          <div className="grid grid-cols-[1fr_auto] gap-2">
-                            <Input
-                              placeholder="Descrição (ex.: Fatura 01/2026)"
-                              value={f.descricao}
-                              onChange={(e) => updateFatura(f.id, { descricao: e.target.value })}
-                            />
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => removeFatura(f.id)}
-                              aria-label="Remover fatura"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                          <CurrencyInput
-                            value={f.valor}
-                            onValueChange={(v) => updateFatura(f.id, { valor: v })}
-                          />
-                          <div className="grid grid-cols-2 gap-2">
-                            {(
-                              [
-                                { id: "original", label: "Valor original do plano" },
-                                { id: "atualizado", label: "Atualizado pelo financeiro" },
-                              ] as { id: Fatura["tipo"]; label: string }[]
-                            ).map((opt) => (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                onClick={() => updateFatura(f.id, { tipo: opt.id })}
-                                className={
-                                  "rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors " +
-                                  (f.tipo === opt.id
-                                    ? "border-primary bg-primary/10 text-primary"
-                                    : "border-border/60 bg-card/40 text-muted-foreground hover:bg-card/70")
-                                }
-                              >
-                                {opt.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-
-                      {faturasAtuais.length > 0 && (
-                        <div className="flex items-center justify-between border-t border-border/60 pt-2 text-sm">
-                          <span className="text-muted-foreground">Subtotal em aberto</span>
-                          <span className="font-semibold">{formatBRL(valorEmAberto)}</span>
-                        </div>
-                      )}
-                      <p className="text-[11px] text-muted-foreground">
-                        Juros e mora são calculados pelo financeiro. Use “Atualizado” quando o
-                        valor já vier com encargos do sistema financeiro.
-                      </p>
+                {dadosAtuais.faturaGerada && (
+                  <div className="space-y-3 rounded-lg border border-border/60 bg-card/40 p-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-medium text-muted-foreground">
+                        Faturas pendentes
+                      </Label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={addFatura}
+                        className="h-7 px-2 text-xs"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Adicionar
+                      </Button>
                     </div>
-                  )}
+
+                    {faturasAtuais.length === 0 && (
+                      <p className="text-[11px] text-muted-foreground">
+                        Nenhuma fatura adicionada. Clique em “Adicionar” para informar cada
+                        pendência.
+                      </p>
+                    )}
+
+                    {faturasAtuais.map((f) => (
+                      <div
+                        key={f.id}
+                        className="space-y-2 rounded-md border border-border/60 bg-background/60 p-2.5"
+                      >
+                        <div className="grid grid-cols-[1fr_auto] gap-2">
+                          <Input
+                            placeholder="Descrição (ex.: Fatura 01/2026)"
+                            value={f.descricao}
+                            onChange={(e) => updateFatura(f.id, { descricao: e.target.value })}
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => removeFatura(f.id)}
+                            aria-label="Remover fatura"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <CurrencyInput
+                          value={f.valor}
+                          onValueChange={(v) => updateFatura(f.id, { valor: v })}
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          {(
+                            [
+                              { id: "original", label: "Valor original do plano" },
+                              { id: "atualizado", label: "Atualizado pelo financeiro" },
+                            ] as { id: Fatura["tipo"]; label: string }[]
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updateFatura(f.id, { tipo: opt.id })}
+                              className={
+                                "rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors " +
+                                (f.tipo === opt.id
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : "border-border/60 bg-card/40 text-muted-foreground hover:bg-card/70")
+                              }
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+
+                    {faturasAtuais.length > 0 && (
+                      <div className="flex items-center justify-between border-t border-border/60 pt-2 text-sm">
+                        <span className="text-muted-foreground">Subtotal em aberto</span>
+                        <span className="font-semibold">{formatBRL(valorEmAberto)}</span>
+                      </div>
+                    )}
+                    <p className="text-[11px] text-muted-foreground">
+                      Juros e mora são calculados pelo financeiro. Use “Atualizado” quando o valor
+                      já vier com encargos do sistema financeiro.
+                    </p>
+                  </div>
+                )}
               </>
             </CardContent>
           </Card>

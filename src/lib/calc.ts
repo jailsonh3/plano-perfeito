@@ -113,10 +113,7 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
   let diasAdicionais = 0;
   let valorAdicional = 0;
   if (input.alterarVencimento && input.novoVencimento) {
-    diasAdicionais = Math.max(
-      0,
-      differenceInCalendarDays(input.novoVencimento, proximoVencimento),
-    );
+    diasAdicionais = Math.max(0, differenceInCalendarDays(input.novoVencimento, proximoVencimento));
     const isencaoAdicional = diasAdicionais > 0 && diasAdicionais < ISENCAO_DIAS;
     valorAdicional = isencaoAdicional ? 0 : diasAdicionais * diariaNova;
   }
