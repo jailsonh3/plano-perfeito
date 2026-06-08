@@ -20,7 +20,7 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
     expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(30);
   });
 
-  it("mudança no primeiro dia do ciclo", () => {
+  it("mudança no primeiro dia do ciclo (30 dias antes do venc)", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
@@ -45,7 +45,7 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
     expect(r.diasAntigoPlano).toBe(30);
   });
 
-  it("fevereiro não bissexto: ciclo 28/01 → 28/02 (invariante)", () => {
+  it("invariante mantido em fevereiro (28 dias entre 28/01→28/02)", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
@@ -53,11 +53,12 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
       dataMudanca: d("2026-02-20"),
       proximoVencimento: d("2026-02-28"),
     });
-    // Ciclo de 28/01 (exclusivo) → 28/02 = 31 dias.
-    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(31);
+    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(30);
+    expect(r.diasNovoPlano).toBe(8);
+    expect(r.diasAntigoPlano).toBe(22);
   });
 
-  it("fevereiro bissexto: ciclo 29/01 → 29/02 (invariante)", () => {
+  it("invariante mantido em fevereiro bissexto", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
@@ -65,19 +66,20 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
       dataMudanca: d("2024-02-10"),
       proximoVencimento: d("2024-02-29"),
     });
-    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(31);
+    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(30);
   });
 
-  it("ciclo de 31 dias (25/04 → 25/05, abril+maio)", () => {
+  it("mês de 31 dias: invariante 30 mantido (sem perder dia 31)", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
       valorNovo: 200,
       dataMudanca: d("2026-05-10"),
-      proximoVencimento: d("2026-05-25"),
+      proximoVencimento: d("2026-06-08"),
     });
-    // Abril tem 30 dias → ciclo 26/04→25/05 = 30.
+    // Bug original: diffDiasComerciais pulava 31/05. Agora soma = 30.
     expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(30);
+    expect(r.diasNovoPlano).toBe(29);
   });
 
   it("boleto em aberto soma integral + proporcional", () => {
