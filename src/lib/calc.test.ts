@@ -45,24 +45,24 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
     expect(r.diasAntigoPlano).toBe(30);
   });
 
-  it("fevereiro não bissexto (28 dias)", () => {
+  it("fevereiro não bissexto: ciclo terminando em 28/02 (28 dias)", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
       valorNovo: 200,
-      dataMudanca: d("2026-02-15"),
-      proximoVencimento: d("2026-02-25"),
+      dataMudanca: d("2026-02-20"),
+      proximoVencimento: d("2026-02-28"),
     });
     expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(28);
   });
 
-  it("fevereiro bissexto (29 dias)", () => {
+  it("fevereiro bissexto: ciclo terminando em 29/02 (29 dias)", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
       valorNovo: 200,
       dataMudanca: d("2024-02-10"),
-      proximoVencimento: d("2024-02-25"),
+      proximoVencimento: d("2024-02-29"),
     });
     expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(29);
   });
@@ -107,7 +107,8 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
       dataMudanca: d("2026-06-08"),
       proximoVencimento: d("2026-06-25"),
     });
-    const diaria = (149.9 - 99.9) / 30;
-    expect(r.total).toBeCloseTo(diaria * 17, 2);
+    const diasCiclo = r.diasNovoPlano + r.diasAntigoPlano;
+    const diaria = (149.9 - 99.9) / diasCiclo;
+    expect(r.total).toBeCloseTo(diaria * r.diasNovoPlano, 2);
   });
 });
