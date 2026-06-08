@@ -98,7 +98,6 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
     1,
     differenceInCalendarDays(proximoVencimento, inicioCiclo) + 1,
   );
-  // Note: inicioCiclo é o primeiro dia do ciclo (inclusive).
 
   // Dias do plano novo: do dia da mudança (inclusivo) até o vencimento.
   const diasNovoRaw = differenceInCalendarDays(proximoVencimento, dataMudanca);
