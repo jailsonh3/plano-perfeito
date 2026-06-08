@@ -1,4 +1,4 @@
-import { addMonths, differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
+import { addDays, addMonths, differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 
 export const MONTHLY_DAYS = 30;
 export const ISENCAO_DIAS = 5;
@@ -90,12 +90,13 @@ export function calcularProporcional(input: ProporcionalInput): ProporcionalResu
     descontoPct = 0,
   } = input;
 
-  // Ciclo real: do vencimento anterior (próximo - 1 mês) até o próximo vencimento.
-  // Usa addMonths para respeitar fim de mês (28/29/30/31).
-  const inicioCiclo = addMonths(proximoVencimento, -1);
+  // Ciclo real: do dia seguinte ao vencimento anterior (próximo - 1 mês)
+  // até o próximo vencimento, inclusive. Suporta ciclos de 28/29/30/31.
+  const vencimentoAnterior = addMonths(proximoVencimento, -1);
+  const inicioCiclo = addDays(vencimentoAnterior, 1);
   const diasCiclo = Math.max(
     1,
-    differenceInCalendarDays(proximoVencimento, inicioCiclo),
+    differenceInCalendarDays(proximoVencimento, inicioCiclo) + 1,
   );
 
   // Dias do plano novo: do dia da mudança (inclusivo) até o vencimento.
