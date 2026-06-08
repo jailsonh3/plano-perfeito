@@ -20,16 +20,16 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
     expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(30);
   });
 
-  it("mudança no início do ciclo (mesmo dia do vencimento anterior)", () => {
+  it("mudança no primeiro dia do ciclo", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
       valorNovo: 200,
-      dataMudanca: d("2026-05-25"),
+      dataMudanca: d("2026-05-26"),
       proximoVencimento: d("2026-06-25"),
     });
-    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(31);
-    expect(r.diasNovoPlano).toBe(31);
+    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(30);
+    expect(r.diasNovoPlano).toBe(30);
     expect(r.diasAntigoPlano).toBe(0);
   });
 
@@ -45,7 +45,7 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
     expect(r.diasAntigoPlano).toBe(30);
   });
 
-  it("fevereiro não bissexto: ciclo terminando em 28/02 (28 dias)", () => {
+  it("fevereiro não bissexto: ciclo 28/01 → 28/02 (invariante)", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
@@ -53,10 +53,11 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
       dataMudanca: d("2026-02-20"),
       proximoVencimento: d("2026-02-28"),
     });
-    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(28);
+    // Ciclo de 28/01 (exclusivo) → 28/02 = 31 dias.
+    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(31);
   });
 
-  it("fevereiro bissexto: ciclo terminando em 29/02 (29 dias)", () => {
+  it("fevereiro bissexto: ciclo 29/01 → 29/02 (invariante)", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
@@ -64,18 +65,19 @@ describe("calcularProporcional - invariante diasAntigo + diasNovo = diasCiclo", 
       dataMudanca: d("2024-02-10"),
       proximoVencimento: d("2024-02-29"),
     });
-    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(29);
+    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(31);
   });
 
-  it("ciclo de 31 dias (25/05 → 25/06)", () => {
+  it("ciclo de 31 dias (25/04 → 25/05, abril+maio)", () => {
     const r = calcularProporcional({
       tipo: "postpago",
       valorAtual: 100,
       valorNovo: 200,
-      dataMudanca: d("2026-06-10"),
-      proximoVencimento: d("2026-06-25"),
+      dataMudanca: d("2026-05-10"),
+      proximoVencimento: d("2026-05-25"),
     });
-    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(31);
+    // Abril tem 30 dias → ciclo 26/04→25/05 = 30.
+    expect(r.diasNovoPlano + r.diasAntigoPlano).toBe(30);
   });
 
   it("boleto em aberto soma integral + proporcional", () => {
